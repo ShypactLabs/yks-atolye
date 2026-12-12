@@ -28,7 +28,9 @@ fs.writeFileSync(
     license: source.license,
   }),
 );
-fs.copyFileSync(path.join(root, "LICENSE"), path.join(stage, "LICENSE"));
+for (const notice of ["LICENSE", "NOTICE"]) {
+  fs.copyFileSync(path.join(root, notice), path.join(stage, notice));
+}
 console.log(
   "Staged desktop app without unused development or server packages.",
 );

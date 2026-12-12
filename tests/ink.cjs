@@ -36,7 +36,7 @@ async function main() {
   page.on("request", (r) => {
     if (/^https?:/.test(r.url())) external.push(r.url());
   });
-  await page.locator("input[type=file]").setInputFiles(file);
+  await page.locator('input[type=file][accept*="pdf"]').setInputFiles(file);
   await expect(page.getByLabel("Çizim alanı")).toBeVisible();
   await expect(page.locator(".rendering")).toHaveCount(0);
   await page.getByLabel("Canlı formül modu").selectOption("off");

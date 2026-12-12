@@ -53,7 +53,7 @@ async function main() {
     )
       console.log("CONSOLE", m.text().slice(0, 1500));
   });
-  await page.locator("input[type=file]").setInputFiles(file);
+  await page.locator('input[type=file][accept*="pdf"]').setInputFiles(file);
   await expect(page.getByLabel("Çizim alanı")).toBeVisible();
   await expect(page.locator(".rendering")).toHaveCount(0);
   async function command(text) {

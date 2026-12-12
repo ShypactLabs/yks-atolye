@@ -36,7 +36,7 @@ async function main() {
     localStorage.setItem("yks-voice-v2", JSON.stringify({ autoStart: false })),
   );
   await page.reload();
-  await page.locator("input[type=file]").setInputFiles(pdf);
+  await page.locator('input[type=file][accept*="pdf"]').setInputFiles(pdf);
   await expect(page.getByLabel("Çizim alanı")).toBeVisible({ timeout: 30000 });
   await expect(page.locator(".rendering")).toHaveCount(0, { timeout: 30000 });
   await page.getByLabel("Sayfa numarası").fill("4");

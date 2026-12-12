@@ -41,7 +41,7 @@ const root = p.resolve(__dirname, ".."),
     await page.reload();
     const models = await page.evaluate(() => window.desktop.tutorStatus());
     expect(models).toContain("qwen3-vl:4b");
-    const file = page.locator("input[type=file]"),
+    const file = page.locator('input[type=file][accept*="pdf"]'),
       dialog = page.getByRole("dialog", { name: "Soru asistanı" });
     await file.setInputFiles(fixture);
     await expect(page.locator(".question-box")).toHaveCount(1, {

@@ -168,7 +168,17 @@ export default function App() {
     [historyVersion, setHistoryVersion] = useState(0);
   const history = useRef(new EditHistory());
   const studyFlush = useRef<() => Promise<void>>(async () => {});
+  const [allPage, setAllPage] = useState<{ id: string; page: number } | null>(
+    null,
+  );
+  const pageSelected =
+    !!allPage && allPage.id === doc?.id && allPage.page === state.page;
+  useEffect(() => {
+    setAllPage(null);
+  }, [doc?.id, state.page]);
   const studyActions = useRef({
+    selectPage: (): boolean => false,
+    copyPage: (): boolean => false,
     quickAnswer: (_digit: string): boolean => false,
     next: () => {},
     previous: () => {},
@@ -531,6 +541,22 @@ export default function App() {
       }
       if (editing || target.closest('[role="dialog"]')) return;
       if (
+        mod &&
+        (e.code === "KeyA" || e.key.toLowerCase() === "a") &&
+        studyActions.current.selectPage()
+      ) {
+        e.preventDefault();
+        return;
+      }
+      if (
+        mod &&
+        (e.code === "KeyC" || e.key.toLowerCase() === "c") &&
+        studyActions.current.copyPage()
+      ) {
+        e.preventDefault();
+        return;
+      }
+      if (
         !mod &&
         !e.altKey &&
         !e.repeat &&
@@ -854,6 +880,7 @@ export default function App() {
     }
   };
   const openTutor = () => {
+    desk.clearLive();
     const question =
       desk.pageQuestions.find((q) => q.id === desk.study.active) ??
       desk.pageQuestions[0];
@@ -893,6 +920,65 @@ export default function App() {
   const [quickNoteOpen, setQuickNoteOpen] = useState(false);
   studyFlush.current = desk.flush;
   studyActions.current = {
+    selectPage: () => {
+      if (
+        !doc ||
+        !pdf ||
+        todayOpen ||
+        learningOpen ||
+        reviewOpen ||
+        tutor ||
+        desk.palette ||
+        desk.formula ||
+        desk.inkCapture
+      )
+        return false;
+      window.getSelection()?.removeAllRanges();
+      desk.setSelected(null);
+      setTool("select");
+      setAllPage({ id: doc.id, page: state.page });
+      return true;
+    },
+    copyPage: () => {
+      if (
+        !pageSelected ||
+        !pdf ||
+        todayOpen ||
+        learningOpen ||
+        reviewOpen ||
+        tutor ||
+        desk.palette ||
+        desk.formula ||
+        desk.inkCapture
+      )
+        return false;
+      const page = state.page;
+      void pdf
+        .getPage(page)
+        .then(async (source) => {
+          const { items } = await source.getTextContent();
+          const text = items
+            .map((item) =>
+              "str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "",
+            )
+            .join("")
+            .trim();
+          if (
+            current.current.pdf !== pdf ||
+            current.current.state.page !== page
+          )
+            return;
+          if (!text) {
+            notify("Bu sayfada kopyalanabilir PDF metni bulunamadı.");
+            return;
+          }
+          if (window.desktop) await window.desktop.copyPageText(text);
+          else await navigator.clipboard.writeText(text);
+          notify("Bu sayfanın metni kopyalandı.");
+        })
+        .catch(() => notify("Sayfa metni panoya kopyalanamadı."));
+      return true;
+    },
     quickAnswer: (digit) => {
       if (
         todayOpen ||
@@ -917,6 +1003,7 @@ export default function App() {
       desk.startVoice();
     },
     escape: () => {
+      setAllPage(null);
       desk.setPalette(false);
       desk.setFormula(null);
       desk.setPendingStamp(null);
@@ -924,7 +1011,12 @@ export default function App() {
       desk.clearLive();
       if (tool === "stamp") setTool("select");
     },
-    remove: desk.removeSelected,
+    remove: () => {
+      if (pageSelected && !todayOpen && !learningOpen && !reviewOpen) {
+        if (page.marks.length) commit([]);
+        setAllPage(null);
+      } else desk.removeSelected();
+    },
     duplicate: desk.duplicate,
   };
   return (
@@ -1329,7 +1421,11 @@ export default function App() {
                 fillOpacity={0.18}
                 smart={desk.smart}
                 selected={desk.selected}
-                onSelect={desk.setSelected}
+                allSelected={pageSelected}
+                onSelect={(id) => {
+                  setAllPage(null);
+                  desk.setSelected(id);
+                }}
                 stamp={desk.pendingStamp}
                 onPlaced={() => {
                   desk.setPendingStamp(null);
@@ -1647,6 +1743,12 @@ export default function App() {
               onExtract={extractPages}
             />
           </div>
+          {pageSelected && !todayOpen && (
+            <div className="page-selection-status" role="status">
+              Sayfa {state.page} seçili · {page.marks.length} çizim · Ctrl+C:
+              metni kopyala
+            </div>
+          )}
           <footer className="statusbar">
             <div className="status-left">
               <span

@@ -44,3 +44,11 @@ Yalnız model dosyalarını yeniden indirmek gerektiğinde Python 3 ile `npm run
 Atölye’nin kendi kodu ve özgün örnekleri, [PolyForm Noncommercial 1.0.0](LICENSE) koşulları altında ticari olmayan kullanıma, değişikliğe ve dağıtıma açıktır. Telif bildirimi ve lisans metni kopyalarla birlikte korunur. Bağımlılıkların ayrı lisansları [üçüncü taraf bildirimlerinde](resources/SOURCES.md) ve [lisans klasöründe](resources/licenses) bulunur.
 
 Atölye bağımsız bir öğrenci çalışma aracıdır. Resmî ÖSYM ürünü değildir.
+
+### Canlı çizim ve seçim
+
+Kalemle çizdiğin belirgin geometrik şekil, fareyi bırakmadan önce önizlenir. Şekil yardımını **YKS → Araç** sekmesinden açıp kapatabilirsin. Ctrl+Z işlemi geri alır ve **Seç → Özgün** tanınan çizimin ham noktalarını geri getirir.
+
+Açık PDF’de **Ctrl+A** o sayfayı ve çizimlerini seçer. **Ctrl+C** sayfanın kopyalanabilir metnini alır. Metin girişlerinde bu kısayollar yazı alanıyla sınırlı kalır. El yazısı ayarı yaygın Türkçe ders sözcüklerini formüllerden ayırır. Seçilen yerel görsel model çalışıyorsa belirsiz bir sözcük için ayrıca öneri üretebilir.
+
+Geliştirici atfı [NOTICE](NOTICE) dosyasında bulunur.

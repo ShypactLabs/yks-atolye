@@ -128,7 +128,7 @@ const root = path.resolve(__dirname, ".."),
       })
       .toBe(true);
     await page
-      .locator("input[type=file]")
+      .locator('input[type=file][accept*="pdf"]')
       .setInputFiles(path.join(out, "studio-questions.pdf"));
     await expect(page.locator(".question-box")).toHaveCount(4, {
       timeout: 45000,

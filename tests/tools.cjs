@@ -29,7 +29,7 @@ async function main() {
   const page = await app.firstWindow(),
     errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.locator("input[type=file]").setInputFiles(file);
+  await page.locator('input[type=file][accept*="pdf"]').setInputFiles(file);
   await expect(page.locator(".rendering")).toHaveCount(0);
   await expect(page.getByLabel("Çizim alanı")).toBeVisible();
   async function command(text) {
@@ -163,7 +163,7 @@ async function main() {
     .getByRole("button", { name: "PDF dışa aktar", exact: true })
     .click();
   await expect(page.getByRole("status")).toContainText("vektör");
-  await page.locator("input[type=file]").setInputFiles(out);
+  await page.locator('input[type=file][accept*="pdf"]').setInputFiles(out);
   await expect(page.locator(".document-title")).toContainText(
     "studio-tools-export.pdf",
   );

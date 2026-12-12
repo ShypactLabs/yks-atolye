@@ -490,10 +490,18 @@ export default function StudyPanel({
                   <div>
                     <strong>Düzelt</strong>
                     <small>
-                      Belirgin çizgi, elips ve dikdörtgenleri düzenle. Seç →
-                      Özgün ile geri dönebilirsin.
+                      Geometrik şekli çizerken önizle. Seç → Özgün ile geri
+                      dönebilirsin.
                     </small>
                   </div>
+                </label>
+                <label className="smart-toggle">
+                  <input
+                    type="checkbox"
+                    checked={d.readWords}
+                    onChange={(e) => d.setReadWords(e.target.checked)}
+                  />
+                  <span>El yazısını metin olarak ayır</span>
                 </label>
                 <div className="subject-kit">
                   <h3>Derse özel</h3>
@@ -1699,7 +1707,7 @@ export function QuickStudy({
   useEffect(() => {
     let current = true;
     setSvg("");
-    if (latex)
+    if (latex && !d.live?.text)
       formulaSvg(latex, "currentColor")
         .then((r) => {
           if (current) setSvg(r.svg);
@@ -1708,7 +1716,7 @@ export function QuickStudy({
     return () => {
       current = false;
     };
-  }, [latex]);
+  }, [latex, d.live?.text]);
   const q =
     d.activeQuestion?.page === d.pageQuestions[0]?.page
       ? d.activeQuestion
@@ -1806,7 +1814,7 @@ export function QuickStudy({
           <button className="quick-apply" onClick={() => void d.applyLive()}>
             Uygula
           </button>
-          <button onClick={d.editLive}>Düzelt</button>
+          {!d.live.text && <button onClick={d.editLive}>Düzelt</button>}
           <button aria-label="Öneriyi kapat" onClick={d.clearLive}>
             ×
           </button>

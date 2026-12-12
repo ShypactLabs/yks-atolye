@@ -36,9 +36,16 @@ import {
 } from "./voiceCommands";
 import type { VoiceSignal } from "./voice";
 import type { InkCapture } from "./InkMathPanel";
-import { inkBounds, recognizeInk, interruptInkRecognition } from "./ink/client";
+import {
+  inkBounds,
+  inkCanvas,
+  recognizeInk,
+  interruptInkRecognition,
+} from "./ink/client";
+import { handwritingWord, couldBeWord } from "./ink/wordIntent";
+import { hasNineLoop } from "./ink/digitIntent";
 import { wrongEntries } from "./learning";
-import { formulaStamp } from "./math";
+import { formulaStamp, textStamp } from "./math";
 import {
   canAutoApply,
   explainExpression,
@@ -108,6 +115,9 @@ export function useStudyDesk(args: Args) {
     const stored = localStorage.getItem("yks-live-math-v22");
     return stored === "suggest" || stored === "off" ? stored : "apply";
   });
+  const [readWords, setReadWords] = useState(
+    () => localStorage.getItem("yks-ink-words") !== "off",
+  );
   const [live, setLive] = useState<{
     capture: InkCapture;
     latex: string;
@@ -116,6 +126,7 @@ export function useStudyDesk(args: Args) {
     alternatives: ReturnType<typeof rankReadings>;
     explanation: Explanation | null;
     uncertain: boolean;
+    text?: boolean;
   } | null>(null);
   const [lastFormula, setLastFormula] = useState("");
   const [lastExplanation, setLastExplanation] = useState<Explanation | null>(
@@ -125,11 +136,19 @@ export function useStudyDesk(args: Args) {
   const liveInk = useRef<Mark[]>([]),
     liveEpoch = useRef(0),
     liveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
-    applyingInk = useRef(false);
+    applyingInk = useRef(false),
+    handwritingJob = useRef<string | null>(null);
   useEffect(() => {
     localStorage.setItem("yks-live-math-v22", liveMode);
   }, [liveMode]);
+  useEffect(() => {
+    localStorage.setItem("yks-ink-words", readWords ? "on" : "off");
+  }, [readWords]);
   const stopLive = () => {
+    if (handwritingJob.current) {
+      void window.desktop?.tutorCancel(handwritingJob.current).catch(() => {});
+      handwritingJob.current = null;
+    }
     clearTimeout(liveTimer.current);
     liveEpoch.current++;
     interruptInkRecognition();
@@ -153,7 +172,12 @@ export function useStudyDesk(args: Args) {
     [selected, setSelected] = useState<string | null>(null),
     [dash, setDash] = useState<Mark["dash"]>("solid"),
     [fill, setFill] = useState(false),
-    [smart, setSmart] = useState(false);
+    [smart, setSmart] = useState(
+      () => localStorage.getItem("yks-live-geometry") !== "off",
+    );
+  useEffect(() => {
+    localStorage.setItem("yks-live-geometry", smart ? "on" : "off");
+  }, [smart]);
   const [cards, setCards] = useState<NoteCard[]>([]),
     [notesReady, setNotesReady] = useState(false),
     [noteId, setNoteId] = useState<string | null>(null),
@@ -225,7 +249,14 @@ export function useStudyDesk(args: Args) {
     setPendingStamp(null);
     setInkCapture(null);
     clearLive();
-  }, [args.doc?.id, args.state.page, liveMode, study.strictExam, study.mode]);
+  }, [
+    args.doc?.id,
+    args.state.page,
+    liveMode,
+    readWords,
+    study.strictExam,
+    study.mode,
+  ]);
   useEffect(() => {
     if (!exam?.deadline || exam.finished) return;
     const timer = setInterval(() => {
@@ -823,6 +854,7 @@ export function useStudyDesk(args: Args) {
     stamp: { image: string; width: number; height: number },
     capture = inkCapture,
     liveApply = false,
+    isText = false,
   ) => {
     const a = latest.current;
     if (
@@ -857,7 +889,7 @@ export function useStudyDesk(args: Args) {
       ],
       image: stamp.image,
       content: latex,
-      contentType: "math",
+      contentType: isText ? "text" : "math",
       sourceInk: original,
       color: capture.marks[0].color,
       size: 2,
@@ -884,7 +916,9 @@ export function useStudyDesk(args: Args) {
       now.setTool("select");
     }
     now.notify(
-      "İfade formüle dönüştürüldü. Ctrl+Z ile el yazını geri alabilirsin.",
+      isText
+        ? "El yazısı metne dönüştürüldü. Ctrl+Z ile geri alabilirsin."
+        : "İfade formüle dönüştürüldü. Ctrl+Z ile el yazını geri alabilirsin.",
     );
   };
   const applyLive = async (candidate = live) => {
@@ -892,12 +926,18 @@ export function useStudyDesk(args: Args) {
     applyingInk.current = true;
     const epoch = liveEpoch.current;
     try {
-      const stamp = await formulaStamp(
-        candidate.latex,
-        candidate.capture.marks[0].color,
-      );
+      const color = candidate.capture.marks[0].color;
+      const stamp = candidate.text
+        ? await textStamp(candidate.latex, color)
+        : await formulaStamp(candidate.latex, color);
       if (epoch === liveEpoch.current) {
-        await applyInk(candidate.latex, stamp, candidate.capture, true);
+        await applyInk(
+          candidate.latex,
+          stamp,
+          candidate.capture,
+          true,
+          candidate.text,
+        );
         setLastExplanation(candidate.explanation);
         setLastFormula(
           candidate.label +
@@ -971,6 +1011,95 @@ export function useStudyDesk(args: Args) {
       try {
         const { readings } = await recognizeInk(group, 5);
         if (epoch !== liveEpoch.current) return;
+        const firstInk = group.reduce((first, stroke) =>
+          bounds(stroke).x < bounds(first).x ? stroke : first,
+        );
+        const firstBox = bounds(firstInk),
+          wordBox = inkBounds(group);
+        const start = firstInk.points[0],
+          end = firstInk.points.at(-1)!;
+        const initialRound =
+          group.length >= 6 &&
+          wordBox.width > wordBox.height * 1.8 &&
+          firstBox.width > firstBox.height * 0.55 &&
+          firstBox.height > wordBox.height * 0.58 &&
+          Math.hypot(start[0] - end[0], start[1] - end[1]) <
+            firstBox.width * 0.18;
+        let word = readWords
+          ? handwritingWord(readings, group.length, initialRound)
+          : null;
+        const wordLike = readWords && couldBeWord(readings, group.length);
+        if (!word && wordLike && window.desktop) {
+          try {
+            const models = await window.desktop.tutorStatus();
+            if (epoch !== liveEpoch.current) return;
+            if (models.length) {
+              const id = crypto.randomUUID();
+              handwritingJob.current = id;
+              try {
+                const reply = await window.desktop.tutorAsk(id, {
+                  image: inkCanvas(group).toDataURL("image/png"),
+                  model: models[0],
+                  mode: "transcribe",
+                  note: "",
+                });
+                const text = reply.reading.trim();
+                if (reply.readable && /^[\p{L}]{4,25}$/u.test(text))
+                  word = { text, exact: false };
+              } finally {
+                if (handwritingJob.current === id)
+                  handwritingJob.current = null;
+              }
+            }
+          } catch {}
+        }
+        if (epoch !== liveEpoch.current) return;
+        if (word) {
+          const suggestion = {
+            capture,
+            latex: word.text,
+            label: "El yazısı",
+            result: null,
+            alternatives: [],
+            explanation: null,
+            uncertain: !word.exact,
+            text: true,
+          };
+          setLive(suggestion);
+          if (liveMode === "apply" && word.exact) await applyLive(suggestion);
+          return;
+        }
+        // Do not render failed word guesses as a formula.
+        if (wordLike) return;
+        let confirmedNine = false;
+        let preferNine = false;
+        if (
+          group.length <= 2 &&
+          /^[g9]$/i.test(readings[0]?.text.trim() || "")
+        ) {
+          preferNine =
+            hasNineLoop(group) &&
+            readings.some((r) => r.complete && r.text.trim() === "9");
+          try {
+            const { recognizeDigit } = await import("./recognition");
+            const [digit, second] = await recognizeDigit(inkCanvas(group));
+            if (
+              digit.digit === 9 &&
+              digit.confidence >= 0.88 &&
+              digit.confidence - (second?.confidence ?? 0) > 0.55
+            ) {
+              confirmedNine = true;
+              preferNine = true;
+            }
+          } catch {}
+        }
+        if (epoch !== liveEpoch.current) return;
+        if (preferNine)
+          readings.unshift({
+            text: "9",
+            score: Math.max(...readings.map((r) => r.score)) + 0.01,
+            complete: true,
+          });
         const chemistry = ["kimya", "biyo"].includes(study.subject);
         const carbon = group
           .slice()
@@ -987,14 +1116,17 @@ export function useStudyDesk(args: Args) {
             box.height * 0.55;
         const decoded = rankReadings(readings, chemistry, openCarbon);
         const chosen = decoded[0];
-        if (!chosen) return;
+        if (!chosen || (group.length <= 2 && /^[gG]$/.test(chosen.latex)))
+          return;
         const { latex, label } = chosen;
         const explanation = await explainExpression(latex);
         const result =
           explanation?.title === "Sayısal işlem"
             ? explanation.result.replace(/^Sonuç: /, "")
             : null;
-        const automatic = canAutoApply(chosen, decoded[1], group.length);
+        const automatic =
+          (confirmedNine && latex === "9") ||
+          canAutoApply(chosen, decoded[1], group.length);
         if (
           epoch !== liveEpoch.current ||
           !group.every((m) =>
@@ -1502,6 +1634,8 @@ export function useStudyDesk(args: Args) {
     live,
     liveMode,
     setLiveMode,
+    readWords,
+    setReadWords,
     liveReading,
     onInkStart,
     onInk,

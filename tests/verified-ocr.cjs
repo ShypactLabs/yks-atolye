@@ -26,7 +26,7 @@ async function run() {
       ),
     );
     await page.reload();
-    await page.locator("input[type=file]").setInputFiles(pdf);
+    await page.locator('input[type=file][accept*="pdf"]').setInputFiles(pdf);
     const field = page.getByLabel("Sayfa numarası");
     await field.waitFor();
     for (const [p, wanted] of [

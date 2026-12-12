@@ -1,5 +1,6 @@
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("desktop", {
+  copyPageText: (text) => ipcRenderer.invoke("page:copy-text", text),
   tutorStart: () => ipcRenderer.invoke("tutor:start"),
   tutorStatus: () => ipcRenderer.invoke("tutor:status"),
   tutorAsk: (id, payload) => ipcRenderer.invoke("tutor:ask", id, payload),

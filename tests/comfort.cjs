@@ -129,7 +129,7 @@ async function main() {
   await page.getByRole("button", { name: "Tamam", exact: true }).click();
   const actual = process.argv.find((a) => a.startsWith("--pdf="));
   if (actual) {
-    await page.locator("input[type=file]").setInputFiles(actual.slice(6));
+    await page.locator('input[type=file][accept*="pdf"]').setInputFiles(actual.slice(6));
     await expect(page.locator(".busy-overlay")).toHaveCount(0, {
       timeout: 60000,
     });

@@ -5,6 +5,7 @@ export type Tool =
   | "eraser"
   | "line"
   | "rect"
+  | "polygon"
   | "ellipse"
   | "hand"
   | "arrow"
@@ -145,7 +146,7 @@ export type Meta = {
   pages?: number;
   completedPages?: number;
 };
-export type TutorMode = "hint" | "solve" | "read" | "check";
+export type TutorMode = "hint" | "solve" | "read" | "check" | "transcribe";
 export type TutorReply = {
   readable: boolean;
   reading: string;
@@ -155,6 +156,7 @@ export type TutorReply = {
   equation: string;
 };
 export interface Desktop {
+  copyPageText(text: string): Promise<void>;
   tutorStart(): Promise<string[]>;
   tutorStatus(): Promise<string[]>;
   tutorAsk(

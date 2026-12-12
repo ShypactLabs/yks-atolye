@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 Çağdaş Yusuf / Shypact Labs (github.com/cagdas-y)
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 const {
   app,
+  clipboard,
   BrowserWindow,
   ipcMain,
   dialog,
@@ -29,6 +32,15 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 let win;
+ipcMain.handle("page:copy-text", (event, text) => {
+  if (
+    event.sender !== win?.webContents ||
+    typeof text !== "string" ||
+    text.length > 500_000
+  )
+    throw new Error("Sayfa metni kopyalanamadı.");
+  clipboard.writeText(text);
+});
 nativeTheme.themeSource = "dark";
 app.setName("YKS Atolye");
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");

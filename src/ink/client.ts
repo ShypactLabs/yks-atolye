@@ -145,7 +145,7 @@ export function inkBounds(marks: Mark[]) {
     height: Math.max(...boxes.map((b) => b.y + b.height)) - y,
   };
 }
-export function inkPreview(marks: Mark[]) {
+export function inkCanvas(marks: Mark[]) {
   const b = inkBounds(marks),
     scale = Math.min(3, 1400 / Math.max(b.width, b.height, 1)),
     c = document.createElement("canvas");
@@ -163,5 +163,8 @@ export function inkPreview(marks: Mark[]) {
       opacity: 1,
       size: Math.max(m.size, 1.5),
     });
-  return c.toDataURL("image/png");
+  return c;
+}
+export function inkPreview(marks: Mark[]) {
+  return inkCanvas(marks).toDataURL("image/png");
 }

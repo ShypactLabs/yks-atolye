@@ -51,6 +51,11 @@ export function polygonPath(points: number[][]) {
     : "";
 }
 export function geometry(mark: Mark): number[][] {
+  if (
+    mark.tool === "polygon" ||
+    (mark.tool === "rect" && mark.points.length === 4)
+  )
+    return [...mark.points, mark.points[0]];
   const a = mark.points[0],
     b = mark.points.at(-1)!;
   const x = Math.min(a[0], b[0]),
@@ -289,6 +294,7 @@ export function drawMark(
         mark.fill &&
         [
           "rect",
+          "polygon",
           "ellipse",
           "triangle",
           "rightTriangle",
@@ -322,6 +328,7 @@ export function hitMark(mark: Mark, point: Point, radius: number) {
     mark.fill &&
     [
       "rect",
+      "polygon",
       "ellipse",
       "triangle",
       "rightTriangle",

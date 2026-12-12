@@ -466,3 +466,113 @@ describe("model reading and local math verification", () => {
     );
   });
 });
+import { handwritingWord, couldBeWord } from "../src/ink/wordIntent";
+import { hasNineLoop } from "../src/ink/digitIntent";
+
+describe("Canlı çizim niyeti", () => {
+  const stroke = (corners: number[][]) =>
+    corners.slice(1).flatMap((b, i) => {
+      const a = corners[i];
+      return Array.from({ length: 19 }, (_, step) => {
+        const t = step / 18;
+        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.5] as [
+          number,
+          number,
+          number,
+        ];
+      });
+    });
+
+  it("kapanmaya yakın eğik kareyi dört eşit kenarla düzeltir", () => {
+    const points = stroke([
+      [75, 45],
+      [170, 69],
+      [148, 167],
+      [48, 141],
+      [70, 52],
+    ]);
+    const result = smartShape({ ...mark, points });
+    expect(result?.name).toBe("Kare");
+    expect(result?.mark.originalPoints).toBe(points);
+    const corners = result!.mark.points;
+    const edges = corners.map((a, i) =>
+      Math.hypot(
+        a[0] - corners[(i + 1) % 4][0],
+        a[1] - corners[(i + 1) % 4][1],
+      ),
+    );
+    expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(0.001);
+  });
+
+  it("üçgenin yönünü korur ve küçük harf halkasını geometrik şekle dönüştürmez", () => {
+    const points = stroke([
+      [30, 115],
+      [148, 85],
+      [106, 14],
+      [30, 115],
+    ]);
+    expect(smartShape({ ...mark, points })?.name).toBe("Üçgen");
+    const letter = Array.from(
+      { length: 40 },
+      (_, i) =>
+        [
+          20 + 9 * Math.cos((i * Math.PI) / 19.5),
+          20 + 8 * Math.sin((i * Math.PI) / 19.5),
+          0.5,
+        ] as [number, number, number],
+    );
+    expect(smartShape({ ...mark, points: letter })).toBeNull();
+  });
+
+  it("dokuz için üst halka ile aşağı inen kuyruğu birlikte arar", () => {
+    const points = stroke([
+      [31, 16],
+      [28, 6],
+      [20, 1],
+      [9, 2],
+      [2, 9],
+      [1, 19],
+      [8, 26],
+      [19, 27],
+      [30, 20],
+      [31, 10],
+      [31, 30],
+      [28, 45],
+      [21, 55],
+      [12, 58],
+    ]);
+    expect(hasNineLoop([{ ...mark, points }])).toBe(true);
+    expect(
+      hasNineLoop([
+        {
+          ...mark,
+          points: stroke([
+            [20, 10],
+            [35, 10],
+            [38, 35],
+            [18, 40],
+            [20, 10],
+          ]),
+        },
+      ]),
+    ).toBe(false);
+  });
+  it("organeli formüle çevirmeden tanır ve denklemdeki g değişkenini korur", () => {
+    const readings = [
+      { text: "0 ( r g a n e l )", score: -0.22, complete: true },
+    ];
+    expect(handwritingWord(readings, 7)).toEqual({
+      text: "organel",
+      exact: true,
+    });
+    expect(
+      couldBeWord([{ text: "0 (ga) e", score: -0.4, complete: true }], 6),
+    ).toBe(true);
+    expect(
+      handwritingWord([{ text: "g = 9", score: -0.1, complete: true }], 6),
+    ).toBeNull();
+    expect(
+      rankReadings([{ text: "g = 9", score: -0.1, complete: true }])[0].latex,
+    ).toBe("g = 9");
+  });
+});

@@ -30,6 +30,7 @@ type Props = {
   fillOpacity?: number;
   smart?: boolean;
   selected?: string | null;
+  allSelected?: boolean;
   onSelect?: (id: string | null) => void;
   stamp?: PendingStamp | null;
   onPlaced?: () => void;
@@ -66,6 +67,7 @@ type Gesture = {
   last: Point;
   client: [number, number];
   moved: boolean;
+  preview?: ReturnType<typeof smartShape>;
 };
 export default function Board(p: Props) {
   const paper = useRef<HTMLCanvasElement>(null),
@@ -113,7 +115,10 @@ export default function Board(p: Props) {
       const ctx = setup(live.current),
         g = gesture.current;
       if (g?.draft) {
-        drawMark(ctx, g.draft, p.night);
+        g.preview =
+          p.smart && g.mode === "draw" ? smartShape(g.draft, scale) : null;
+        live.current.dataset.shapePreview = g.preview?.name || "";
+        drawMark(ctx, g.preview?.mark ?? g.draft, p.night);
         if (
           [
             "move",
@@ -229,6 +234,7 @@ export default function Board(p: Props) {
   };
   const reset = () => {
     cancelAnimationFrame(raf.current);
+    if (live.current) delete live.current.dataset.shapePreview;
     gesture.current = null;
     setMoving(false);
     if (live.current) setup(live.current);
@@ -504,12 +510,9 @@ export default function Board(p: Props) {
               g.draft.points.push(point(e));
             const answered = g.draft.tool === "pen" && p.onAnswerInk?.(g.draft);
             if (p.smart && !answered) {
-              const suggestion = smartShape(g.draft);
+              const suggestion = smartShape(g.draft, scale);
               if (suggestion) {
                 g.draft = suggestion.mark;
-                p.onError(
-                  `${suggestion.name} algılandı. Seç → Özgün ile eski çizgiye dönebilirsin.`,
-                );
               }
             }
             next = [...g.before, g.draft];
@@ -537,6 +540,26 @@ export default function Board(p: Props) {
           }
         }}
       />
+      {p.allSelected && (
+        <div className="page-selection-outline" aria-hidden="true" />
+      )}
+      {p.allSelected &&
+        p.marks.map((mark) => {
+          const b = bounds(mark);
+          return (
+            <div
+              key={mark.id}
+              className="selection-box page-mark-selection"
+              aria-hidden="true"
+              style={{
+                left: b.x * scale - 4,
+                top: b.y * scale - 4,
+                width: b.width * scale + 8,
+                height: b.height * scale + 8,
+              }}
+            />
+          );
+        })}
       {!moving &&
         p.selected &&
         (() => {

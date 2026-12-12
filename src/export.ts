@@ -88,6 +88,7 @@ export async function exportAnnotated(
           const pts = path.map((p) => viewport.convertToPdfPoint(p[0], p[1]));
           const closed = [
               "rect",
+              "polygon",
               "ellipse",
               "triangle",
               "rightTriangle",

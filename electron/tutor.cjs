@@ -60,7 +60,7 @@ async function startTutor() {
 }
 const ADDRESS = "http://127.0.0.1:11434";
 const MODELS = ["qwen3-vl:4b", "qwen3-vl:8b", "qwen3-vl:2b"];
-const modes = ["hint", "solve", "read", "check"];
+const modes = ["hint", "solve", "read", "check", "transcribe"];
 const schema = {
   type: "object",
   additionalProperties: false,
@@ -128,6 +128,8 @@ function decodeTutor(text, mode) {
   };
 }
 const objective = {
+  transcribe:
+    "Bu görselde yalnızca el yazısıyla yazılmış bir sözcük var. Formüle çevirme ve açıklama ekleme. Gördüğün Türkçe sözcüğü reading alanına aynen yaz. Okunmuyorsa readable=false yap.",
   hint: "Öğrencinin ilk hamlesini söyle. Sonucu ve doğru şıkkı açıklama.",
   solve:
     "Verileri kullanarak çözümü en fazla 4 kısa adımda göster. Veriler yeterliyse sonucu hesapla.",

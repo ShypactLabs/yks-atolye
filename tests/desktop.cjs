@@ -175,7 +175,7 @@ async function main() {
     p.setRotation(degrees(angle));
     const file = path.join(results, `rotation-${angle}.pdf`);
     await fs.writeFile(file, await source.save());
-    await page.locator("input[type=file]").setInputFiles(file);
+    await page.locator('input[type=file][accept*="pdf"]').setInputFiles(file);
     await expect(page.locator(".document-title")).toContainText(
       `rotation-${angle}.pdf`,
     );
@@ -201,7 +201,7 @@ async function main() {
       .getByRole("button", { name: "PDF dışa aktar", exact: true })
       .click();
     await expect(page.locator(".busy-overlay")).toHaveCount(0);
-    await page.locator("input[type=file]").setInputFiles(filename);
+    await page.locator('input[type=file][accept*="pdf"]').setInputFiles(filename);
     await expect(page.locator(".document-title")).toContainText(
       `rotation-${angle}-export.pdf`,
     );
