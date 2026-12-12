@@ -63,7 +63,7 @@
     "appId": "local.yks.atolye",
     "productName": "YKS Atölye",
     "directories": {
-      "output": "release/3.3.1",
+      "output": "release/shypact-3.3.1",
       "app": "build-app"
     },
     "files": [
@@ -80,6 +80,9 @@
       "target": "portable",
       "artifactName": "yks-atolye.${ext}"
     },
-    "compression": "normal"
+    "compression": "normal",
+    "portable": {
+      "useZip": true
+    }
   }
 }

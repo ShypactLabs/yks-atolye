@@ -69,7 +69,7 @@ export function handwritingWord(
   initialRound = false,
 ) {
   if (strokeCount < 3) return null;
-  for (const reading of readings.slice(0, 3)) {
+  for (const reading of readings.slice(0, 5)) {
     const raw = reading.text;
     if (!reading.complete || /[=+*/_^]|\\[a-z]+|[1-9]/i.test(raw)) continue;
     // The formula model can dress a handwritten O as 0 and insert brackets.
@@ -98,7 +98,7 @@ export function handwritingWord(
   if (initialRound && strokeCount >= 6) {
     // The expression decoder sometimes returns only the right end of a word.
     // Require the independently observed first O and a unique length-compatible term.
-    for (const reading of readings.slice(0, 3)) {
+    for (const reading of readings.slice(0, 5)) {
       if (!reading.complete || reading.score < -0.45) continue;
       const tail = normalize(reading.text.replace(/\s/g, ""));
       if (!/^[a-z]{4,7}$/.test(tail)) continue;

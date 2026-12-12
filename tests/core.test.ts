@@ -565,6 +565,17 @@ describe("Canlı çizim niyeti", () => {
       text: "organel",
       exact: true,
     });
+    const beams = [
+      "0 p g a e l",
+      "0 p g a x e",
+      "o p g a e l",
+      "0 p g a c e",
+      "0 r g a e l",
+    ].map((text) => ({ text, score: -0.47, complete: true }));
+    expect(handwritingWord(beams, 7, true)).toEqual({
+      text: "organel",
+      exact: false,
+    });
     expect(
       couldBeWord([{ text: "0 (ga) e", score: -0.4, complete: true }], 6),
     ).toBe(true);
