@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "exam": "TYT · Matematik",
+      "level": "Orta",
+      "title": "Kütüphane dolapları",
+      "context": "Bir çalışma salonundaki 48 dolabın dörtte biri kilitli. Açık dolapların üçte biri ödünç kitaplara ayrılıyor. Geri kalanlar öğrenciler tarafından kullanılıyor.",
+      "question": "Öğrencilerin kullanabildiği dolap sayısı kaçtır?",
+      "options": ["12", "16", "20", "24", "36"],
+      "answer": "D",
+      "explanation": "Önce 12 kilitli dolap çıkarılır. Kalan 36 dolabın 12’si kitaplara ayrılır. Sonuç 24’tür."
+    }
+  ]
+}

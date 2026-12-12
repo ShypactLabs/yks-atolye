@@ -1,0 +1,37 @@
+[
+  {
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip",
+    "file": "backups/model-sources/vosk-tr.zip",
+    "sha256": "8c8d07cec1bce31add14967c16891c84152cdf76d391e33c08278119b9ea96e5"
+  },
+  {
+    "url": "https://huggingface.co/onnxmodelzoo/mnist-12/resolve/main/mnist-12.onnx",
+    "file": "public/models/mnist.onnx",
+    "sha256": "5c688690f8bacf667d4c2074af5ad0646ca328d7ab03eccf944a65b320171bdd"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/tur.traineddata",
+    "file": "backups/model-sources/tur.traineddata",
+    "sha256": "7393381111e1152420fc4092cb44eef4237580d21b92bf30d7d221aad192c6b7"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata",
+    "file": "backups/model-sources/eng.traineddata",
+    "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/kimseungdae/ink-on/2585994ee11fe2ed98065c555c4aae8ee9096209/public/models/comer/decoder_int8.onnx",
+    "file": "public/models/comer/decoder_int8.onnx",
+    "sha256": "658901d81ca3aa4b62b0da262e8fe67ebcfdac19cfb52ca2cfd076bebd481088"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/kimseungdae/ink-on/2585994ee11fe2ed98065c555c4aae8ee9096209/public/models/comer/encoder_int8.onnx",
+    "file": "public/models/comer/encoder_int8.onnx",
+    "sha256": "272f17c7b120db61db6cd8d77e695d0139144044abd57d9b23284435a5d916fa"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/kimseungdae/ink-on/2585994ee11fe2ed98065c555c4aae8ee9096209/public/models/comer/vocab.json",
+    "file": "public/models/comer/vocab.json",
+    "sha256": "6ef75b588049981d2b5b2ceedcc7066dddcbb0c7d04ee2cbfb0ec861f192a850"
+  }
+]

@@ -1,0 +1,38 @@
+const { contextBridge, ipcRenderer } = require("electron");
+contextBridge.exposeInMainWorld("desktop", {
+  tutorStart: () => ipcRenderer.invoke("tutor:start"),
+  tutorStatus: () => ipcRenderer.invoke("tutor:status"),
+  tutorAsk: (id, payload) => ipcRenderer.invoke("tutor:ask", id, payload),
+  tutorCancel: (id) => ipcRenderer.invoke("tutor:cancel", id),
+  loadLearning: () => ipcRenderer.invoke("learning:load"),
+  saveLearning: (value) => ipcRenderer.invoke("learning:save", value),
+  exportCoachReport: (name, body, format) =>
+    ipcRenderer.invoke("learning:report", name, body, format),
+  openCoach: (url) => ipcRenderer.invoke("learning:coach", url),
+  getNotebook: () => ipcRenderer.invoke("notebook:load"),
+  saveNotebook: (cards) => ipcRenderer.invoke("notebook:save", cards),
+  backupNotebook: (cards) => ipcRenderer.invoke("notebook:backup", cards),
+  restoreNotebook: () => ipcRenderer.invoke("notebook:restore"),
+  getAppearance: () => ipcRenderer.invoke("appearance:load"),
+  setAppearance: (value) => ipcRenderer.invoke("appearance:save", value),
+  list: () => ipcRenderer.invoke("library:list"),
+  openPdf: () => ipcRenderer.invoke("pdf:open"),
+  importPdf: (name, bytes) => ipcRenderer.invoke("pdf:import", name, bytes),
+  load: (id) => ipcRenderer.invoke("document:load", id),
+  save: (id, state) => ipcRenderer.invoke("document:save", id, state),
+  exportPdf: (name, bytes) => ipcRenderer.invoke("pdf:export", name, bytes),
+  backup: (id, state) => ipcRenderer.invoke("project:backup", id, state),
+  restore: () => ipcRenderer.invoke("project:restore"),
+  onClosing: (handler) => {
+    const listener = async () => {
+      try {
+        await handler();
+        ipcRenderer.send("app:close-ready", true);
+      } catch {
+        ipcRenderer.send("app:close-ready", false);
+      }
+    };
+    ipcRenderer.on("app:closing", listener);
+    return () => ipcRenderer.removeListener("app:closing", listener);
+  },
+});
