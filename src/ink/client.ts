@@ -145,7 +145,7 @@ export function inkBounds(marks: Mark[]) {
     height: Math.max(...boxes.map((b) => b.y + b.height)) - y,
   };
 }
-export function inkCanvas(marks: Mark[]) {
+export function inkCanvas(marks: Mark[], originalColor = false) {
   const b = inkBounds(marks),
     scale = Math.min(3, 1400 / Math.max(b.width, b.height, 1)),
     c = document.createElement("canvas");
@@ -159,12 +159,12 @@ export function inkCanvas(marks: Mark[]) {
   for (const m of marks)
     drawMark(ctx, {
       ...m,
-      color: "#202020",
+      color: originalColor ? m.color : "#202020",
       opacity: 1,
       size: Math.max(m.size, 1.5),
     });
   return c;
 }
 export function inkPreview(marks: Mark[]) {
-  return inkCanvas(marks).toDataURL("image/png");
+  return inkCanvas(marks, true).toDataURL("image/png");
 }

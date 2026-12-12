@@ -4,6 +4,7 @@ export function rankReadings(
   readings: Reading[],
   chemistry = false,
   openCarbon = false,
+  plusCount = 0,
 ) {
   const seen = new Set<string>();
   return readings
@@ -23,6 +24,7 @@ export function rankReadings(
         depth ||
         !/[0-9a-z]/i.test(key) ||
         /[+=^*/_\-]$/.test(key) ||
+        (plusCount > 0 && (key.match(/\+/g) || []).length !== plusCount) ||
         seen.has(key)
       )
         return [];

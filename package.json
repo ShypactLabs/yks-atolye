@@ -1,6 +1,6 @@
 {
   "name": "yks-atolye",
-  "version": "3.3.1",
+  "version": "3.4.0",
   "description": "Fare ile hassas PDF çalışma masası",
   "main": "electron/main.cjs",
   "author": {
@@ -23,7 +23,8 @@
     "test:ink": "node tests/ink.cjs",
     "test:learning": "node tests/learning.cjs",
     "test:community": "node tests/community.cjs",
-    "test:geometry": "node tests/geometry.cjs"
+    "test:geometry": "node tests/geometry.cjs",
+    "test:local": "node tests/local-workflow.cjs"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
@@ -36,6 +37,11 @@
     "perfect-freehand": "^1.2.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "rehype-highlight": "^7.0.2",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
     "tesseract.js": "^7.0.0",
     "vosk-browser": "^0.0.8"
   },
@@ -56,14 +62,15 @@
     "uuid": "^11.1.1",
     "tar": "^8.1.7",
     "glob": "^15.0.3",
-    "minimatch": "^11.0.12"
+    "minimatch": "^11.0.12",
+    "katex": "^0.18.2"
   },
   "build": {
     "beforeBuild": "scripts/before-build.cjs",
     "appId": "local.yks.atolye",
     "productName": "YKS Atölye",
     "directories": {
-      "output": "release/shypact-3.3.1",
+      "output": "release/yks-3.4.0",
       "app": "build-app"
     },
     "files": [

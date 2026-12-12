@@ -52,3 +52,12 @@ Kalemle çizdiğin belirgin geometrik şekil, fareyi bırakmadan önce önizleni
 Açık PDF’de **Ctrl+A** o sayfayı ve çizimlerini seçer. **Ctrl+C** sayfanın kopyalanabilir metnini alır. Metin girişlerinde bu kısayollar yazı alanıyla sınırlı kalır. El yazısı ayarı yaygın Türkçe ders sözcüklerini formüllerden ayırır. Seçilen yerel görsel model çalışıyorsa belirsiz bir sözcük için ayrıca öneri üretebilir.
 
 Geliştirici atfı [NOTICE](NOTICE) dosyasında bulunur.
+
+## 3.4 · Yerel çalışma masası
+
+- Sayfa üstündeki sade sayı dizgisi kalemin rengini izler. Görünen artı işaretleri korunur. Emin olunmayan bir okuma, özgün çizimin üzerine kendiliğinden yazılmaz.
+- Defterde Markdown ve JSON çıktı, parola ile şifrelenmiş yedek, `[[Not başlığı]]` ile çift yönlü not bağlantıları, formül ve kod önizlemesi, tetikleyici kuralları ve `{{yanıt}}` gizleme bulunur. Şifreli yedek ayrı bir dosyadır. Defterin yerel çalışma kopyası JSON olarak saklanır.
+- PDF aramada **Taranmış sayfaları da oku** seçeneği yerel OCR’ı kullanır. PDF sayfa numarası ve uygulamanın oluşturduğu bölüm numarası ile metni gösterir. **Belgeye sor** seçeneği isteğe bağlı yerel modele yalnız ilgili metin parçalarını verir.
+- **YKS → Araç → İşaretleme katmanları** altında ilk geçiş, tekrar 1 ve tekrar 2 arasında seç. Tekrar ve yanlış işaretli sayfaları yeni bir PDF olarak çıkar. **Alt+Sol/Sağ** ile belge içi sayfa geçmişinde ilerle. PDF dışa aktarımı yeni dosya oluşturur.
+
+Belgeye sor yanıtı, kaynak başvurusu gösterse bile metni yanlış yorumlayabilir. Bölüm numarası arama sırasında oluşturulan metin bloklarını gösterir.

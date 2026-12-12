@@ -27,7 +27,9 @@ export type Tool =
   | "aiRegion"
   | "inkMath"
   | "stamp";
+export type MarkLayer = "first" | "review1" | "review2";
 export type Mark = {
+  layer?: MarkLayer;
   id: string;
   tool: Exclude<
     Tool,
@@ -115,6 +117,7 @@ export type NoteCard = {
   ease?: number;
   solutionPage?: number;
   errorReason?: string;
+  trigger?: string;
   topicId?: string;
   attempts?: {
     at: number;
@@ -136,6 +139,8 @@ export type DocState = {
   zoom: number;
   minutes: number;
   study?: Study;
+  markLayer?: MarkLayer;
+  isolateLayer?: boolean;
   history?: ReturnType<import("./history").EditHistory["snapshot"]>;
 };
 export type Meta = {
@@ -156,9 +161,14 @@ export type TutorReply = {
   equation: string;
 };
 export interface Desktop {
+  copyNoteImage(data: string): Promise<void>;
   copyPageText(text: string): Promise<void>;
   tutorStart(): Promise<string[]>;
   tutorStatus(): Promise<string[]>;
+  askDocument(
+    id: string,
+    payload: { question: string; passages: string[]; model: string },
+  ): Promise<{ answer: string; refs: number[]; quote?: boolean }>;
   tutorAsk(
     id: string,
     payload: {
@@ -182,8 +192,8 @@ export interface Desktop {
 
   getNotebook(): Promise<NoteCard[]>;
   saveNotebook(cards: NoteCard[]): Promise<boolean>;
-  backupNotebook(cards: NoteCard[]): Promise<boolean>;
-  restoreNotebook(): Promise<NoteCard[] | null>;
+  backupNotebook(cards: NoteCard[], passphrase?: string): Promise<boolean>;
+  restoreNotebook(passphrase?: string): Promise<NoteCard[] | null>;
   getAppearance?(): Promise<unknown>;
   setAppearance?(value: import("./comfort").Appearance): Promise<boolean>;
   list(): Promise<Meta[]>;

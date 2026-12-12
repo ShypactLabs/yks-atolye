@@ -3,6 +3,7 @@
 const {
   app,
   clipboard,
+  nativeImage,
   BrowserWindow,
   ipcMain,
   dialog,
@@ -12,6 +13,11 @@ const {
   session,
   shell,
 } = require("electron");
+const {
+  lockNotebook,
+  unlockNotebook,
+  format: lockedNotebook,
+} = require("./notebookCrypto.cjs");
 const tutorService = require("./tutor.cjs");
 tutorService.registerTutor(ipcMain);
 app.on("will-quit", tutorService.stopOwnedTutor);
@@ -32,6 +38,18 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 let win;
+ipcMain.handle("note:copy-image", (event, data) => {
+  if (
+    event.sender !== win?.webContents ||
+    typeof data !== "string" ||
+    data.length > 12_000_000 ||
+    !/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(data)
+  )
+    throw new Error("Geçersiz not görseli.");
+  const image = nativeImage.createFromDataURL(data);
+  if (image.isEmpty()) throw new Error("Not görseli okunamadı.");
+  clipboard.writeImage(image);
+});
 ipcMain.handle("page:copy-text", (event, text) => {
   if (
     event.sender !== win?.webContents ||
@@ -146,6 +164,8 @@ ipcMain.handle("learning:report", async (_, name, body, format) => {
     filters: [{ name: format.toUpperCase(), extensions: [format] }],
   });
   if (selected.canceled || !selected.filePath) return false;
+  if (!selected.filePath.toLowerCase().endsWith("." + format))
+    throw new Error("Seçilen çıktı biçimine uygun bir uzantı kullan.");
   await fs.writeFile(selected.filePath, body, "utf8");
   return true;
 });
@@ -182,27 +202,46 @@ ipcMain.handle("notebook:save", (_, cards) => {
   notebookWrites = job;
   return job;
 });
-ipcMain.handle("notebook:backup", async (_, cards) => {
+ipcMain.handle("notebook:backup", async (_, cards, passphrase) => {
+  if (!Array.isArray(cards) || cards.length > 20000)
+    throw new Error("Defter biçimi geçersiz.");
   const r = await dialog.showSaveDialog(win, {
-    defaultPath: "YKS Defterim.yksdefter",
+    defaultPath: passphrase
+      ? "YKS Defterim - şifreli.yksdefter"
+      : "YKS Defterim.yksdefter",
     filters: [{ name: "YKS defter yedeği", extensions: ["yksdefter"] }],
   });
   if (r.canceled) return false;
-  await atomic(r.filePath, JSON.stringify({ version: 1, cards }));
+  if (!r.filePath.toLowerCase().endsWith(".yksdefter"))
+    throw new Error("Defter yedeği .yksdefter uzantılı olmalı.");
+  const value = { version: 1, cards };
+  await atomic(
+    r.filePath,
+    JSON.stringify(passphrase ? await lockNotebook(value, passphrase) : value),
+  );
   return true;
 });
-ipcMain.handle("notebook:restore", async () => {
+ipcMain.handle("notebook:restore", async (_, passphrase) => {
   const r = await dialog.showOpenDialog(win, {
-    filters: [{ name: "YKS defter yedeği", extensions: ["yksdefter"] }],
+    filters: [{ name: "YKS defter yedeği", extensions: ["yksdefter", "json"] }],
     properties: ["openFile"],
   });
   if (r.canceled) return null;
-  const data = JSON.parse(await fs.readFile(r.filePaths[0], "utf8"));
+  const file = r.filePaths[0];
+  if ((await fs.stat(file)).size > 80_000_000)
+    throw new Error("Defter yedeği 80 MB sınırını aşıyor.");
+  const parsed = JSON.parse(await fs.readFile(file, "utf8"));
+  const data =
+    parsed?.format === lockedNotebook
+      ? await unlockNotebook(parsed, passphrase)
+      : parsed;
   if (
-    data.version !== 1 ||
+    data?.version !== 1 ||
     !Array.isArray(data.cards) ||
+    data.cards.length > 20000 ||
     data.cards.some(
       (c) =>
+        !c ||
         typeof c.id !== "string" ||
         typeof c.body !== "string" ||
         typeof c.title !== "string",
@@ -338,7 +377,15 @@ ipcMain.handle("pdf:export", async (_, name, raw) => {
     filters: [{ name: "PDF", extensions: ["pdf"] }],
   });
   if (result.canceled) return false;
-  await atomic(result.filePath, Buffer.from(raw));
+  try {
+    await fs.writeFile(result.filePath, Buffer.from(raw), { flag: "wx" });
+  } catch (e) {
+    if (e.code === "EEXIST")
+      throw new Error(
+        "Mevcut dosya korunuyor. Dışa aktarım için yeni bir dosya adı seç.",
+      );
+    throw e;
+  }
   return true;
 });
 ipcMain.handle("project:backup", async (_, id, state) => {
@@ -351,6 +398,8 @@ ipcMain.handle("project:backup", async (_, id, state) => {
     filters: [{ name: "Düzenlenebilir YKS projesi", extensions: ["yks"] }],
   });
   if (result.canceled) return false;
+  if (!result.filePath.toLowerCase().endsWith(".yks"))
+    throw new Error("Proje yedeği .yks uzantılı olmalı.");
   await atomic(
     result.filePath,
     JSON.stringify({

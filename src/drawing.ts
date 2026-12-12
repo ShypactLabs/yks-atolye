@@ -209,6 +209,10 @@ export function segments(mark: Mark): number[][][] {
   return [geometry(mark)];
 }
 const images = new Map<string, HTMLImageElement>();
+const tintedStamps = new WeakMap<
+  HTMLImageElement,
+  { color: string; surface: HTMLCanvasElement }
+>();
 export async function loadStamp(image: string) {
   let item = images.get(image);
   if (item?.complete) return item;
@@ -264,9 +268,29 @@ export function drawMark(
     const image = images.get(mark.image),
       box = bounds(mark);
     if (image?.complete) {
-      if (night && mark.contentType !== "image")
-        ctx.filter = "brightness(0) invert(.88)";
-      ctx.drawImage(image, box.x, box.y, box.width, box.height);
+      let source: CanvasImageSource = image;
+      if (
+        night &&
+        (mark.contentType === "math" || mark.contentType === "text") &&
+        image.naturalWidth
+      ) {
+        const color = displayColor(mark.color, true);
+        let cached = tintedStamps.get(image);
+        if (cached?.color !== color) {
+          const surface = document.createElement("canvas");
+          surface.width = image.naturalWidth;
+          surface.height = image.naturalHeight;
+          const pen = surface.getContext("2d")!;
+          pen.drawImage(image, 0, 0);
+          pen.globalCompositeOperation = "source-in";
+          pen.fillStyle = color;
+          pen.fillRect(0, 0, surface.width, surface.height);
+          cached = { color, surface };
+          tintedStamps.set(image, cached);
+        }
+        source = cached.surface;
+      }
+      ctx.drawImage(source, box.x, box.y, box.width, box.height);
     }
     ctx.restore();
     return;

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { bounds, drawMark, hitMark, loadStamp, snapPoint } from "./drawing";
 import { smartShape } from "./study";
-import type { Mark, Point, Question, Tool } from "./types";
+import type { Mark, MarkLayer, Point, Question, Tool } from "./types";
 export type PendingStamp = {
   image: string;
   width: number;
@@ -18,6 +18,8 @@ type Props = {
   zoom: number;
   width: number;
   marks: Mark[];
+  layer?: MarkLayer;
+  isolateLayer?: boolean;
   tool: Tool;
   color: string;
   size: number;
@@ -102,10 +104,12 @@ export default function Board(p: Props) {
     ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
     return ctx;
   };
+  const visible = (mark: Mark) =>
+    !p.isolateLayer || (mark.layer || "first") === (p.layer || "first");
   const repaint = (marks: Mark[]) => {
     if (ink.current) {
       const ctx = setup(ink.current);
-      for (const m of marks) drawMark(ctx, m, p.night);
+      for (const m of marks.filter(visible)) drawMark(ctx, m, p.night);
     }
   };
   const paintDraft = () => {
@@ -191,7 +195,15 @@ export default function Board(p: Props) {
     return () => {
       cancelled = true;
     };
-  }, [p.marks, p.night, scale, pixelScale, dimensions]);
+  }, [
+    p.marks,
+    p.night,
+    p.layer,
+    p.isolateLayer,
+    scale,
+    pixelScale,
+    dimensions,
+  ]);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
         const target = e.target as HTMLElement;
@@ -241,6 +253,7 @@ export default function Board(p: Props) {
   };
   const make = (tool: Mark["tool"], points: Point[]): Mark => ({
     id: crypto.randomUUID(),
+    layer: p.layer,
     tool,
     points,
     color: p.color,
@@ -294,6 +307,7 @@ export default function Board(p: Props) {
                 Object.assign(mark, {
                   ...source,
                   id: mark.id,
+                  layer: p.layer,
                   points: source.points.map((q) => [
                     pt[0] + (q[0] - b.x) * sx,
                     pt[1] + (q[1] - b.y) * sy,
@@ -309,7 +323,9 @@ export default function Board(p: Props) {
             return;
           }
           if (!pan && !erase && p.tool === "select") {
-            const selected = p.marks.find((m) => m.id === p.selected),
+            const selected = p.marks.find(
+                (m) => m.id === p.selected && visible(m),
+              ),
               box = selected ? bounds(selected) : null,
               resize =
                 box &&
@@ -320,7 +336,9 @@ export default function Board(p: Props) {
                   14 / scale,
               hit = resize
                 ? selected
-                : [...p.marks].reverse().find((m) => hitMark(m, pt, 7 / scale));
+                : [...p.marks]
+                    .reverse()
+                    .find((m) => visible(m) && hitMark(m, pt, 7 / scale));
             p.onSelect?.(hit?.id || null);
             if (!hit) {
               e.currentTarget.releasePointerCapture(e.pointerId);
@@ -377,7 +395,7 @@ export default function Board(p: Props) {
           gesture.current = g;
           if (erase) {
             g.remaining = g.remaining.filter(
-              (m) => !hitMark(m, pt, 10 / scale),
+              (m) => !visible(m) || !hitMark(m, pt, 10 / scale),
             );
             repaint(g.remaining);
           }
@@ -442,7 +460,7 @@ export default function Board(p: Props) {
                   0.5,
                 ];
                 g.remaining = g.remaining.filter(
-                  (m) => !hitMark(m, test, 10 / scale),
+                  (m) => !visible(m) || !hitMark(m, test, 10 / scale),
                 );
               }
             } else if (g.draft) {
@@ -544,7 +562,7 @@ export default function Board(p: Props) {
         <div className="page-selection-outline" aria-hidden="true" />
       )}
       {p.allSelected &&
-        p.marks.map((mark) => {
+        p.marks.filter(visible).map((mark) => {
           const b = bounds(mark);
           return (
             <div
@@ -563,7 +581,7 @@ export default function Board(p: Props) {
       {!moving &&
         p.selected &&
         (() => {
-          const mark = p.marks.find((m) => m.id === p.selected);
+          const mark = p.marks.find((m) => m.id === p.selected && visible(m));
           if (!mark) return null;
           const b = bounds(mark);
           return (

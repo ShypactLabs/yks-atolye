@@ -1,8 +1,11 @@
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("desktop", {
+  copyNoteImage: (data) => ipcRenderer.invoke("note:copy-image", data),
   copyPageText: (text) => ipcRenderer.invoke("page:copy-text", text),
   tutorStart: () => ipcRenderer.invoke("tutor:start"),
   tutorStatus: () => ipcRenderer.invoke("tutor:status"),
+  askDocument: (id, payload) =>
+    ipcRenderer.invoke("tutor:document", id, payload),
   tutorAsk: (id, payload) => ipcRenderer.invoke("tutor:ask", id, payload),
   tutorCancel: (id) => ipcRenderer.invoke("tutor:cancel", id),
   loadLearning: () => ipcRenderer.invoke("learning:load"),
@@ -12,8 +15,10 @@ contextBridge.exposeInMainWorld("desktop", {
   openCoach: (url) => ipcRenderer.invoke("learning:coach", url),
   getNotebook: () => ipcRenderer.invoke("notebook:load"),
   saveNotebook: (cards) => ipcRenderer.invoke("notebook:save", cards),
-  backupNotebook: (cards) => ipcRenderer.invoke("notebook:backup", cards),
-  restoreNotebook: () => ipcRenderer.invoke("notebook:restore"),
+  backupNotebook: (cards, passphrase) =>
+    ipcRenderer.invoke("notebook:backup", cards, passphrase),
+  restoreNotebook: (passphrase) =>
+    ipcRenderer.invoke("notebook:restore", passphrase),
   getAppearance: () => ipcRenderer.invoke("appearance:load"),
   setAppearance: (value) => ipcRenderer.invoke("appearance:save", value),
   list: () => ipcRenderer.invoke("library:list"),

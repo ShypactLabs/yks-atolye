@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { X, Check, RotateCcw, Loader2 } from "lucide-react";
 import type { Mark } from "./types";
+import { rankReadings } from "./mathAssist";
+import { visiblePluses } from "./ink/operators";
 import { formulaSvg, formulaStamp } from "./math";
 import { cancelInkRecognition, inkPreview, recognizeInk } from "./ink/client";
 export type InkCapture = {
@@ -43,8 +45,18 @@ export default function InkMathPanel({
     try {
       const r = await recognizeInk(capture.marks);
       if (alive.current && id === generation.current) {
-        setCandidates(r.candidates);
-        setText(r.candidates[0]);
+        const plusCount = visiblePluses(capture.marks).length;
+        const candidates = plusCount
+          ? rankReadings(r.readings, false, false, plusCount).map(
+              (reading) => reading.latex,
+            )
+          : r.candidates;
+        setCandidates(candidates);
+        setText(candidates[0] || "");
+        if (!candidates.length)
+          setError(
+            "Artı işaretleri görüldü. İfadeyi kontrol edip yazabilirsin.",
+          );
         setElapsed(r.totalMs);
       }
     } catch (e) {
@@ -71,7 +83,7 @@ export default function InkMathPanel({
         setSvg("");
         return;
       }
-      formulaSvg(text, "#202020")
+      formulaSvg(text, capture.marks[0]?.color || "#202020")
         .then((r) => {
           if (!dead) {
             setSvg(r.svg);

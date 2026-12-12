@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Layers3, X } from "lucide-react";
+import { clozeText } from "./noteTools";
 import { scheduleReview } from "./study";
 import type { NoteCard } from "./types";
 
@@ -58,11 +59,15 @@ export default function ReviewRun({
                 <ArrowUpRight size={15} /> Kaynağı aç
               </button>
             )}
+            {!shown && clozeText(card.body, false) !== card.body && (
+              <p className="review-solution">{clozeText(card.body, false)}</p>
+            )}
+            {card.trigger && <p>Tetikleyici · {card.trigger}</p>}
             {shown ? (
               <>
                 <div className="review-solution">
                   <p>
-                    {card.body ||
+                    {clozeText(card.body, true) ||
                       (card.attempts?.at(-1)?.expected
                         ? "Cevap " + card.attempts.at(-1)!.expected
                         : "Çözüm notu kaydedilmemiş.")}

@@ -29,6 +29,45 @@ async function ocrWorker() {
       });
   return workerPromise;
 }
+let queuedOcr: Promise<unknown> = Promise.resolve();
+export function recognizePage(
+  pdf: PDFDocumentProxy,
+  pageNumber: number,
+  onProgress: (n: number) => void = () => {},
+) {
+  const job = queuedOcr
+    .catch(() => {})
+    .then(async () => {
+      const page = await pdf.getPage(pageNumber),
+        base = page.getViewport({ scale: 1 });
+      onProgress(0);
+      progressCallback = onProgress;
+      const worker = await ocrWorker();
+      await worker.setParameters({ preserve_interword_spaces: "1" });
+      const scale = Math.min(1.5, 1800 / base.width),
+        viewport = page.getViewport({ scale }),
+        canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      await page.render({
+        canvas,
+        canvasContext: canvas.getContext("2d")!,
+        viewport,
+      }).promise;
+      try {
+        const result = await worker.recognize(
+          canvas,
+          {},
+          { blocks: true, text: true },
+        );
+        return { data: result.data, scale };
+      } finally {
+        canvas.width = canvas.height = 1;
+      }
+    });
+  queuedOcr = job;
+  return job;
+}
 export async function findQuestions(
   pdf: PDFDocumentProxy,
   pageNumber: number,
@@ -72,27 +111,9 @@ export async function findQuestions(
     onProgress(1);
     return native;
   }
-  onProgress(0);
-  progressCallback = onProgress;
-  const worker = await ocrWorker();
-  await worker.setParameters({ preserve_interword_spaces: "1" });
-  const scale = Math.min(1.5, 1800 / base.width),
-    viewport = page.getViewport({ scale }),
-    canvas = document.createElement("canvas");
-  canvas.width = Math.ceil(viewport.width);
-  canvas.height = Math.ceil(viewport.height);
-  await page.render({
-    canvas,
-    canvasContext: canvas.getContext("2d")!,
-    viewport,
-  }).promise;
-  const result = await worker.recognize(
-    canvas,
-    {},
-    { blocks: true, text: true },
-  );
+  const { data, scale } = await recognizePage(pdf, pageNumber, onProgress);
   const boxes: TextBox[] = [];
-  for (const block of result.data.blocks || [])
+  for (const block of data.blocks || [])
     for (const paragraph of block.paragraphs)
       for (const line of paragraph.lines) {
         for (const word of line.words) {
@@ -119,7 +140,6 @@ export async function findQuestions(
           });
         }
       }
-  canvas.width = canvas.height = 1;
   onProgress(1);
   return verifiedQuestionBoxes(
     boxes,

@@ -62,6 +62,21 @@ async function mathEngine() {
 export async function formulaSvg(text: string, color = "#252b38") {
   if (text.length > 2000)
     throw new Error("Formülü 2000 karakterin altında tut.");
+  const compact = text.replace(/\s+/g, "");
+  if (/^[0-9()+.,=×÷−+*/-]+$/.test(compact)) {
+    const plain = compact
+      .replace(/[*]/g, "×")
+      .replace(/-/g, "−")
+      .replace(/([+×÷−=])/g, " $1 ")
+      .trim();
+    const width = Math.max(28, plain.length * 13 + 12),
+      height = 37;
+    return {
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><text x="5" y="26" fill="${esc(color)}" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="500">${esc(plain)}</text></svg>`,
+      width,
+      height,
+    };
+  }
   const engine = await mathEngine();
   let svg = engine(text);
   if (svg.includes("data-mjx-error"))

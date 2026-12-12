@@ -587,3 +587,89 @@ describe("Canlı çizim niyeti", () => {
     ).toBe("g = 9");
   });
 });
+import { visiblePluses } from "../src/ink/operators";
+import { cleanPdfParagraph, evidenceScore, pdfHits } from "../src/pdfText";
+import {
+  clozeText,
+  noteConnections,
+  noteMarkdown,
+  noteOutline,
+} from "../src/noteTools";
+
+describe("Yerel çalışma akışı", () => {
+  it("iki görünen artıyı okuma adayında korur", () => {
+    const stroke = (...points: [number, number][]) => ({
+      ...mark,
+      points: points.map(([x, y]) => [x, y, 0.5] as [number, number, number]),
+    });
+    const marks = [
+      stroke([8, 7], [18, 4], [22, 10], [7, 23], [24, 23]),
+      stroke([28, 14], [48, 16]),
+      stroke([38, 7], [38, 23]),
+      stroke([58, 8], [66, 3], [72, 10], [55, 23], [73, 23]),
+      stroke([78, 14], [98, 16]),
+      stroke([88, 7], [88, 23]),
+      stroke([108, 8], [116, 3], [122, 10], [105, 23], [123, 23]),
+    ];
+    expect(visiblePluses(marks)).toHaveLength(2);
+    const readings = [
+      { text: "223", score: -0.05, complete: true },
+      { text: "2 + 2 + 2", score: -0.2, complete: true },
+    ];
+    expect(rankReadings(readings, false, false, 2).map((r) => r.latex)).toEqual(
+      ["2 + 2 + 2"],
+    );
+    expect(rankReadings(readings.slice(0, 1), false, false, 2)).toEqual([]);
+  });
+  it("yerel kaynak metnini temizler ve başvuru numarası döndürür", () => {
+    expect(cleanPdfParagraph("Mito-\nkondri  enerji\n üretir.")).toBe(
+      "Mitokondri enerji üretir.",
+    );
+    expect(
+      evidenceScore(
+        "Mitokondri enerji üretir",
+        "Mitokondri nasıl enerji üretir?",
+      ),
+    ).toBeGreaterThan(4);
+    expect(
+      pdfHits(["Başlık", "Mitokondri enerji üretir."], 7, "mitokondri", true),
+    ).toEqual([
+      { page: 7, paragraph: 2, text: "Mitokondri enerji üretir.", ocr: true },
+    ]);
+  });
+  it("not bağlantıları, gizlemeler ve açık formatı birbiriyle tutarlı üretir", () => {
+    const first = {
+      id: "a",
+      title: "Hücre",
+      body: "[[Enerji]]",
+      subject: "biyo" as const,
+      tags: "#hücre",
+      createdAt: 1,
+      dueAt: 0,
+      reviews: 0,
+    };
+    const second = {
+      ...first,
+      id: "b",
+      title: "Enerji",
+      body: "Ürün {{c1::ATP::molekül}}.",
+      trigger: "Elektron akışı → ATP",
+    };
+    expect(noteConnections(first, [first, second]).links).toEqual([second]);
+    expect(noteConnections(second, [first, second]).backlinks).toEqual([first]);
+    expect(clozeText(second.body, false)).toBe("Ürün [molekül].");
+    expect(clozeText(second.body, true)).toBe("Ürün ATP.");
+    expect(noteMarkdown([second])).toContain("Elektron akışı → ATP");
+    expect(
+      noteOutline("Enerji üretilir.\nElektronlar taşınır.\nNerede?").questions,
+    ).toEqual(["Nerede?"]);
+  });
+});
+import { formulaSvg } from "../src/math";
+
+it("basit toplamayı işlem işaretleri ve kalem rengiyle sade yazı tipinde çizer", async () => {
+  const { svg } = await formulaSvg("2 + 2 + 2", "#6754cf");
+  expect(svg).toContain('fill="#6754cf"');
+  expect(svg).toContain('font-family="Segoe UI,Arial,sans-serif"');
+  expect(svg).toContain(">2 + 2 + 2</text>");
+});

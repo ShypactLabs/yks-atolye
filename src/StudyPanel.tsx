@@ -1,3 +1,11 @@
+import { lazy, Suspense } from "react";
+import type { MarkLayer } from "./types";
+import {
+  noteConnections,
+  similarNotes,
+  noteMarkdown,
+  noteOutline,
+} from "./noteTools";
 import { explainExpression, type Explanation } from "./mathAssist";
 import { useEffect, useState } from "react";
 import {
@@ -212,6 +220,7 @@ export function StudyBar({
     </div>
   );
 }
+const NotePreview = lazy(() => import("./NotePreview"));
 export default function StudyPanel({
   desk: d,
   color,
@@ -219,6 +228,9 @@ export default function StudyPanel({
   onCloseFormula,
   hideDock = false,
   onExtract,
+  markLayer,
+  isolateLayer,
+  onLayerChange,
 }: {
   desk: StudyDesk;
   color: string;
@@ -226,7 +238,31 @@ export default function StudyPanel({
   onCloseFormula?: () => void;
   hideDock?: boolean;
   onExtract?: (range: string) => void;
+  markLayer: MarkLayer;
+  isolateLayer: boolean;
+  onLayerChange: (layer: MarkLayer, isolate: boolean) => void;
 }) {
+  const [notebookPassword, setNotebookPassword] = useState("");
+  const [notebookBusy, setNotebookBusy] = useState(false);
+  const [markdownOpen, setMarkdownOpen] = useState(false);
+  const [showOutline, setShowOutline] = useState(false);
+  const exportNotebook = async (
+    format: "md" | "json",
+    cards: typeof d.cards,
+  ) => {
+    try {
+      if (window.desktop)
+        await window.desktop.exportCoachReport(
+          "YKS-Defter",
+          format === "md"
+            ? noteMarkdown(cards)
+            : JSON.stringify({ version: 1, cards }, null, 2),
+          format,
+        );
+    } catch (error) {
+      d.reportError((error as Error).message);
+    }
+  };
   const [scanFirst, setScanFirst] = useState("1");
   const [scanLast, setScanLast] = useState("");
   const [examType, setExamType] = useState<"TYT" | "AYT" | "YDT" | "Özel">(
@@ -379,6 +415,40 @@ export default function StudyPanel({
                         <li key={step}>{step}</li>
                       ))}
                     </ol>
+                  )}
+                </details>
+                <details className="studio-hint">
+                  <summary>İşaretleme katmanları</summary>
+                  <label className="field-label">
+                    Yazılan katman
+                    <select
+                      value={markLayer}
+                      onChange={(e) =>
+                        onLayerChange(e.target.value as MarkLayer, isolateLayer)
+                      }
+                    >
+                      <option value="first">İlk geçiş</option>
+                      <option value="review1">Tekrar 1</option>
+                      <option value="review2">Tekrar 2</option>
+                    </select>
+                  </label>
+                  <label className="check-field">
+                    <input
+                      type="checkbox"
+                      checked={isolateLayer}
+                      onChange={(e) =>
+                        onLayerChange(markLayer, e.target.checked)
+                      }
+                    />{" "}
+                    Yalnız bu katmanı göster
+                  </label>
+                  {onExtract && (
+                    <button
+                      className="button secondary"
+                      onClick={() => onExtract("flagged")}
+                    >
+                      Tekrar ve yanlış PDF paketi
+                    </button>
                   )}
                 </details>
                 {onExtract && (
@@ -644,13 +714,76 @@ export default function StudyPanel({
                   >
                     Bugün tekrar
                   </button>
-                  <button onClick={d.backupNotes}>
+                  <button onClick={() => void d.backupNotes()}>
                     <Download size={13} /> Yedek
                   </button>
-                  <button onClick={d.restoreNotes}>
+                  <button onClick={() => void d.restoreNotes()}>
                     <Upload size={13} /> Yükle
                   </button>
                 </div>
+                <details className="studio-hint">
+                  <summary>Açık format</summary>
+                  <div className="notebook-actions">
+                    <button
+                      disabled={!d.cards.length}
+                      onClick={() =>
+                        void exportNotebook(
+                          "md",
+                          selectedCard ? [selectedCard] : d.cards,
+                        )
+                      }
+                    >
+                      Markdown
+                    </button>
+                    <button
+                      disabled={!d.cards.length}
+                      onClick={() => void exportNotebook("json", d.cards)}
+                    >
+                      JSON
+                    </button>
+                  </div>
+                  <label className="field-label">
+                    Şifreli yedek parolası
+                    <input
+                      type="password"
+                      autoComplete="off"
+                      minLength={8}
+                      maxLength={256}
+                      value={notebookPassword}
+                      onChange={(e) => setNotebookPassword(e.target.value)}
+                    />
+                  </label>
+                  <div className="notebook-actions">
+                    {(
+                      [
+                        [true, "Şifreli yedekle"],
+                        [false, "Şifreli yedeği aç"],
+                      ] as const
+                    ).map(([save, label]) => (
+                      <button
+                        key={label}
+                        disabled={
+                          notebookBusy ||
+                          notebookPassword.length < 8 ||
+                          (save && !d.cards.length)
+                        }
+                        onClick={async () => {
+                          setNotebookBusy(true);
+                          try {
+                            await (save
+                              ? d.backupNotes(notebookPassword)
+                              : d.restoreNotes(notebookPassword));
+                          } finally {
+                            setNotebookPassword("");
+                            setNotebookBusy(false);
+                          }
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </details>
                 {selectedCard && (
                   <article className="note-editor">
                     <div className="panel-heading">
@@ -674,10 +807,25 @@ export default function StudyPanel({
                       }
                     />
                     {selectedCard.image && (
-                      <img
-                        src={selectedCard.image}
-                        alt="Kaydedilen soru veya simge"
-                      />
+                      <>
+                        <img
+                          src={selectedCard.image}
+                          alt="Kaydedilen soru veya simge"
+                        />
+                        <button
+                          className="button secondary"
+                          onClick={() =>
+                            void window.desktop
+                              ?.copyNoteImage(selectedCard.image!)
+                              .then(() =>
+                                d.reportError("Not görseli panoya kopyalandı."),
+                              )
+                              .catch((e) => d.reportError(e.message))
+                          }
+                        >
+                          Görseli kopyala
+                        </button>
+                      </>
                     )}
                     <textarea
                       aria-label="Defter notu"
@@ -712,6 +860,123 @@ export default function StudyPanel({
                         }
                       />
                     </div>
+                    <details
+                      className="studio-hint"
+                      onToggle={(e) => setMarkdownOpen(e.currentTarget.open)}
+                    >
+                      <summary>Markdown önizlemesi</summary>
+                      {markdownOpen && (
+                        <Suspense fallback={<p>Önizleme hazırlanıyor…</p>}>
+                          <NotePreview body={selectedCard.body} />
+                        </Suspense>
+                      )}
+                    </details>
+                    <input
+                      aria-label="Tetikleyici kuralı"
+                      className="note-trigger"
+                      value={selectedCard.trigger || ""}
+                      placeholder="Şu ifade görülürse → şu koşulu kontrol et"
+                      onChange={(e) =>
+                        d.patchCard(selectedCard.id, {
+                          trigger: e.target.value,
+                        })
+                      }
+                    />
+                    <div className="notebook-actions">
+                      <button
+                        onClick={() => {
+                          const field =
+                            document.querySelector<HTMLTextAreaElement>(
+                              ".note-editor textarea",
+                            );
+                          const a =
+                              field?.selectionStart ?? selectedCard.body.length,
+                            b = field?.selectionEnd ?? a;
+                          const text = selectedCard.body.slice(a, b) || "yanıt";
+                          d.patchCard(selectedCard.id, {
+                            body:
+                              selectedCard.body.slice(0, a) +
+                              "{{" +
+                              text +
+                              "}}" +
+                              selectedCard.body.slice(b),
+                          });
+                        }}
+                      >
+                        Seçimi gizle
+                      </button>
+                      <button
+                        aria-expanded={showOutline}
+                        onClick={() => setShowOutline(!showOutline)}
+                      >
+                        Özeti göster
+                      </button>
+                    </div>
+                    {showOutline &&
+                      (() => {
+                        const outline = noteOutline(selectedCard.body);
+                        return (
+                          <section
+                            className="note-outline"
+                            aria-label="Not iskeleti"
+                          >
+                            <p>
+                              {outline.summary || "Özet için kısa bir not yaz."}
+                            </p>
+                            {!!outline.details.length && (
+                              <ul>
+                                {outline.details.map((point) => (
+                                  <li key={point}>{point}</li>
+                                ))}
+                              </ul>
+                            )}
+                            {!!outline.questions.length && (
+                              <ul>
+                                {[...new Set(outline.questions)].map((q) => (
+                                  <li key={q}>{q}</li>
+                                ))}
+                              </ul>
+                            )}
+                          </section>
+                        );
+                      })()}
+                    <details className="studio-hint">
+                      <summary>Bağlantılar</summary>
+                      {(() => {
+                        const { links, backlinks } = noteConnections(
+                          selectedCard,
+                          d.cards,
+                        );
+                        const related = similarNotes(selectedCard, d.cards);
+                        return (
+                          <>
+                            <p>Not bağlamak için [[not başlığı]] yaz.</p>
+                            {(
+                              [
+                                ["Giden", links],
+                                ["Bu nota bağlanan", backlinks],
+                                ["Benzer notlar", related],
+                              ] as const
+                            ).map(
+                              ([label, cards]) =>
+                                cards.length > 0 && (
+                                  <div key={label}>
+                                    <strong>{label}</strong>
+                                    {cards.map((c) => (
+                                      <button
+                                        key={c.id}
+                                        onClick={() => d.setNoteId(c.id)}
+                                      >
+                                        {c.title}
+                                      </button>
+                                    ))}
+                                  </div>
+                                ),
+                            )}
+                          </>
+                        );
+                      })()}
+                    </details>
                     <div className="note-card-actions">
                       {selectedCard.docId && (
                         <button onClick={() => d.jumpCard(selectedCard)}>

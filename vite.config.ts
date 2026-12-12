@@ -1,9 +1,10 @@
+import packageManifest from "./package.json" with { type: "json" };
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { cpSync, mkdirSync, writeFileSync, readdirSync } from "node:fs";
 let voiceWorker = "";
 export default defineConfig({
-  define: { PACKAGE_VERSION: JSON.stringify("3.2.2") },
+  define: { PACKAGE_VERSION: JSON.stringify(packageManifest.version) },
   base: "./",
   worker: { format: "es" },
   plugins: [

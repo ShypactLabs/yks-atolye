@@ -65,6 +65,7 @@ import { useLearning } from "./useLearning";
 import { examScore, inferStudy } from "./study";
 import PageCanvas from "./Board";
 import Thumbnail from "./Thumbnail";
+import { type PdfHit } from "./pdfText";
 import { exportAnnotated } from "./export";
 import type { DocState, Mark, Meta, PageData, Tool } from "./types";
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -158,7 +159,8 @@ export default function App() {
     [running, setRunning] = useState(false),
     [timerMode, setTimerMode] = useState(25),
     [query, setQuery] = useState(""),
-    [searchResults, setSearchResults] = useState<number[]>([]),
+    [searchResults, setSearchResults] = useState<PdfHit[]>([]),
+    [searchOcr, setSearchOcr] = useState(false),
     [searching, setSearching] = useState(false);
   const [pageInput, setPageInput] = useState("1"),
     [viewportWidth, setViewportWidth] = useState(800),
@@ -194,6 +196,16 @@ export default function App() {
     saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
     pendingSave = useRef<Promise<unknown>>(Promise.resolve());
   const searchToken = useRef(0);
+  const documentJob = useRef<string | null>(null);
+  const [documentReply, setDocumentReply] = useState<{
+    answer: string;
+    sources: PdfHit[];
+  } | null>(null);
+  const stopDocumentJob = () => {
+    if (documentJob.current)
+      void window.desktop?.tutorCancel(documentJob.current).catch(() => {});
+    documentJob.current = null;
+  };
   const openToken = useRef(0);
   const studyRemainder = useRef(0);
   const notify = useCallback((s: string) => setMessage(s), []);
@@ -319,6 +331,8 @@ export default function App() {
         setDoc(data.meta);
         setState(restored);
         setHistoryVersion((v) => v + 1);
+        stopDocumentJob();
+        setDocumentReply(null);
         setSearchResults([]);
         setQuery("");
         setSideTab("pages");
@@ -418,7 +432,27 @@ export default function App() {
       workspace.current?.scrollTo({ top: 0, left: 0 });
     setHistoryVersion((v) => v + 1);
   }, []);
-  const go = useCallback((n: number) => {
+  const pageTrail = useRef<{
+    docId: string | undefined;
+    back: { page: number; zoom: number }[];
+    forward: { page: number; zoom: number }[];
+  }>({ docId: undefined, back: [], forward: [] });
+  const go = useCallback((n: number, record = true) => {
+    const currentDoc = current.current.doc?.id,
+      before = current.current.state;
+    const trail = pageTrail.current;
+    if (trail.docId !== currentDoc)
+      pageTrail.current = { docId: currentDoc, back: [], forward: [] };
+    const currentTrail = pageTrail.current;
+    if (
+      record &&
+      currentDoc &&
+      Math.min(Math.max(1, n), before.pageCount || 1) !== before.page
+    ) {
+      currentTrail.back.push({ page: before.page, zoom: before.zoom });
+      if (currentTrail.back.length > 60) currentTrail.back.shift();
+      currentTrail.forward = [];
+    }
     setState((s) => {
       const page = Math.min(Math.max(1, n), s.pageCount || 1);
       const study = s.study;
@@ -436,6 +470,22 @@ export default function App() {
     });
     workspace.current?.scrollTo({ top: 0, left: 0 });
   }, []);
+  const visitPage = useCallback(
+    (backwards: boolean) => {
+      const currentDoc = current.current.doc?.id,
+        trail = pageTrail.current;
+      if (!currentDoc || trail.docId !== currentDoc) return;
+      const point = (backwards ? trail.back : trail.forward).pop();
+      if (!point) return;
+      (backwards ? trail.forward : trail.back).push({
+        page: current.current.state.page,
+        zoom: current.current.state.zoom,
+      });
+      go(point.page, false);
+      setState((old) => ({ ...old, zoom: point.zoom }));
+    },
+    [go],
+  );
   useEffect(() => {
     setPageInput(String(state.page));
   }, [state.page]);
@@ -566,6 +616,11 @@ export default function App() {
         e.preventDefault();
         return;
       }
+      if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        visitPage(e.key === "ArrowLeft");
+        return;
+      }
       if ((e.key === "Delete" || e.key === "Backspace") && !mod) {
         e.preventDefault();
         studyActions.current.remove();
@@ -609,7 +664,7 @@ export default function App() {
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, [undo, redo, persist, go]);
+  }, [undo, redo, persist, go, visitPage]);
   useEffect(() => {
     if (!running) return;
     let previous = Date.now(),
@@ -660,18 +715,35 @@ export default function App() {
     const match = range.trim().match(/^(\d+)\s*(?:-\s*(\d+))?$/);
     const from = Number(match?.[1]),
       to = Number(match?.[2] || match?.[1]);
-    if (!match || from < 1 || to < from || to > state.pageCount) {
-      notify("Geçerli bir sayfa aralığı yaz. Örnek 3-8.");
+    const numbers =
+      range === "flagged"
+        ? Object.entries(state.pages)
+            .filter(
+              ([, page]) => page.flag === "wrong" || page.flag === "review",
+            )
+            .map(([number]) => Number(number))
+            .filter((n) => n >= 1 && n <= state.pageCount)
+            .sort((a, b) => a - b)
+        : match && from >= 1 && to >= from && to <= state.pageCount
+          ? Array.from({ length: to - from + 1 }, (_, i) => from + i)
+          : [];
+    if (!numbers.length) {
+      notify(
+        range === "flagged"
+          ? "Tekrar veya yanlış işaretli sayfa bulunamadı."
+          : "Geçerli bir aralık yaz. Örnek 3-8.",
+      );
       return;
     }
+    const picks = new Set(numbers);
     setBusy(true);
     try {
       const { PDFDocument } = await import("pdf-lib");
       const selected = {
         ...state,
         pages: Object.fromEntries(
-          Object.entries(state.pages).filter(
-            ([number]) => Number(number) >= from && Number(number) <= to,
+          Object.entries(state.pages).filter(([number]) =>
+            picks.has(Number(number)),
           ),
         ),
       };
@@ -681,11 +753,13 @@ export default function App() {
       const output = await PDFDocument.create();
       for (const page of await output.copyPages(
         annotated,
-        Array.from({ length: to - from + 1 }, (_, i) => from - 1 + i),
+        numbers.map((page) => page - 1),
       ))
         output.addPage(page);
       await window.desktop.exportPdf(
-        doc.name.replace(/\.pdf$/i, "") + "-" + from + "-" + to + ".pdf",
+        doc.name.replace(/\.pdf$/i, "") +
+          (range === "flagged" ? " - tekrar paketi" : `-${from}-${to}`) +
+          ".pdf",
         await output.save(),
       );
     } catch (e) {
@@ -738,37 +812,116 @@ export default function App() {
       notify((e as Error).message);
     }
   };
-  const search = async () => {
-    if (!pdf || !query.trim()) return;
-    const token = ++searchToken.current;
-    const source = pdf;
+  const search = async (ask = false) => {
+    if (!pdf || !doc || !query.trim()) return;
+    const token = ++searchToken.current,
+      source = pdf,
+      id = doc.id;
+    const term = query.toLocaleLowerCase("tr").trim();
     setSearching(true);
-    const results: number[] = [];
+    setSearchResults([]);
+    setDocumentReply(null);
+    const best: { hit: PdfHit; score: number }[] = [];
+    const results: PdfHit[] = [];
+    let failures = 0;
     try {
-      for (let p = 1; p <= source.numPages; p++) {
-        if (token !== searchToken.current) return;
-        const content = await source.getPage(p).then((p) => p.getTextContent());
-        const text = content.items
-          .map((x) => ("str" in x ? x.str : ""))
-          .join(" ")
-          .toLocaleLowerCase("tr");
-        if (text.includes(query.toLocaleLowerCase("tr").trim()))
-          results.push(p);
+      const { indexedPage, pdfHits, evidenceScore } = await import("./pdfText");
+      for (let p = 1; p <= source.numPages && results.length < 160; p++) {
+        if (token !== searchToken.current || current.current.pdf !== source)
+          return;
+        try {
+          const { paragraphs, ocr } = await indexedPage(
+            source,
+            id,
+            p,
+            searchOcr,
+          );
+          if (token !== searchToken.current || current.current.pdf !== source)
+            return;
+          if (ask)
+            paragraphs.forEach((text, index) => {
+              const score = evidenceScore(text, term);
+              if (!score || (best.length >= 6 && best.at(-1)!.score >= score))
+                return;
+              best.push({
+                hit: { page: p, paragraph: index + 1, ocr, text },
+                score,
+              });
+              best.sort((a, b) => b.score - a.score);
+              if (best.length > 6) best.pop();
+            });
+          else
+            results.push(
+              ...pdfHits(paragraphs, p, term, ocr).slice(
+                0,
+                160 - results.length,
+              ),
+            );
+          if (results.length && (p % 5 === 0 || p === source.numPages))
+            setSearchResults([...results]);
+        } catch {
+          failures++;
+        }
       }
-      if (token === searchToken.current) {
+      if (token === searchToken.current && current.current.pdf === source) {
+        if (ask) {
+          const evidence = best.map((row) => row.hit);
+          setSearchResults(evidence);
+          if (!evidence.length) {
+            notify("Soru için ilgili belge bölümü bulunamadı.");
+            return;
+          }
+          const models = await window.desktop!.tutorStatus();
+          if (token !== searchToken.current || current.current.pdf !== source)
+            return;
+          if (!models.length) {
+            notify(
+              "İlgili bölümler bulundu. Yanıt üretmek için yerel model kurulu olmalı.",
+            );
+            return;
+          }
+          const id = crypto.randomUUID();
+          documentJob.current = id;
+          try {
+            const reply = await window.desktop!.askDocument(id, {
+              question: query,
+              model: models[0],
+              passages: evidence.map((hit) => hit.text.slice(0, 1250)),
+            });
+            if (token === searchToken.current && current.current.pdf === source)
+              setDocumentReply({
+                answer: reply.quote
+                  ? "Kaynak alıntısı · " + reply.answer
+                  : reply.answer || "Kaynaklar açık bir yanıt vermedi.",
+                sources: reply.refs.map((n) => evidence[n - 1]).filter(Boolean),
+              });
+          } finally {
+            if (documentJob.current === id) documentJob.current = null;
+          }
+          return;
+        }
         setSearchResults(results);
-        if (results.length) go(results[0]);
-        else
+        if (results.length) go(results[0].page);
+        if (!results.length || failures)
           notify(
-            "Bu metin bulunamadı. Taranmış PDF’lerde metin araması yapılamaz.",
+            `${results.length} eşleşme${failures ? ` · ${failures} sayfa okunamadı` : ""}.`,
           );
       }
-    } catch (e) {
-      if (token === searchToken.current)
-        notify("Arama yapılamadı: " + (e as Error).message);
+    } catch (error) {
+      if (token === searchToken.current && current.current.pdf === source)
+        notify((error as Error).message);
     } finally {
       if (token === searchToken.current) setSearching(false);
     }
+  };
+  const setMarkLayer = (
+    markLayer: import("./types").MarkLayer,
+    isolateLayer: boolean,
+  ) => {
+    setAllPage(null);
+    desk.setSelected(null);
+    desk.clearLive();
+    setState((old) => ({ ...old, markLayer, isolateLayer }));
   };
   const page = state.pages[state.page] || emptyPage(),
     h = history.current;
@@ -841,6 +994,14 @@ export default function App() {
     if (!topic.source?.docId) setLearningOpen(true);
   };
   const tutorLocked = desk.study.mode === "exam" && !!desk.study.strictExam;
+  useEffect(() => {
+    if (tutorLocked) {
+      searchToken.current++;
+      stopDocumentJob();
+      setSearching(false);
+      setDocumentReply(null);
+    }
+  }, [tutorLocked]);
   useEffect(() => {
     tutorEpoch.current++;
     setTutor(null);
@@ -953,16 +1114,11 @@ export default function App() {
       )
         return false;
       const page = state.page;
-      void pdf
-        .getPage(page)
-        .then(async (source) => {
-          const { items } = await source.getTextContent();
-          const text = items
-            .map((item) =>
-              "str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "",
-            )
-            .join("")
-            .trim();
+      const sourceId = doc!.id;
+      void import("./pdfText")
+        .then(({ indexedPage }) => indexedPage(pdf, sourceId, page, false))
+        .then(async ({ paragraphs }) => {
+          const text = paragraphs.join("\n\n");
           if (
             current.current.pdf !== pdf ||
             current.current.state.page !== page
@@ -1013,7 +1169,15 @@ export default function App() {
     },
     remove: () => {
       if (pageSelected && !todayOpen && !learningOpen && !reviewOpen) {
-        if (page.marks.length) commit([]);
+        if (page.marks.length)
+          commit(
+            state.isolateLayer
+              ? page.marks.filter(
+                  (mark) =>
+                    (mark.layer || "first") !== (state.markLayer || "first"),
+                )
+              : [],
+          );
         setAllPage(null);
       } else desk.removeSelected();
     },
@@ -1300,10 +1464,14 @@ export default function App() {
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") search();
+                          if (e.key === "Enter" && !searching) void search();
                         }}
                       />
-                      <button onClick={search} disabled={searching} title="Ara">
+                      <button
+                        onClick={() => void search()}
+                        disabled={searching}
+                        title="Ara"
+                      >
                         {searching ? (
                           <span className="spinner" />
                         ) : (
@@ -1311,23 +1479,82 @@ export default function App() {
                         )}
                       </button>
                     </div>
-                    {searchResults.length > 0 && (
-                      <div className="search-results">
-                        {searchResults.map((n) => (
-                          <button key={n} onClick={() => go(n)}>
-                            s. {n}
+                    <label className="pdf-ocr-option">
+                      <input
+                        type="checkbox"
+                        checked={searchOcr}
+                        onChange={(e) => setSearchOcr(e.target.checked)}
+                        disabled={searching}
+                      />{" "}
+                      Taranmış sayfaları da oku
+                    </label>
+                    {!tutorLocked && (
+                      <button
+                        className="pdf-ask"
+                        disabled={!query.trim() || searching}
+                        onClick={() => void search(true)}
+                      >
+                        Belgeye sor
+                      </button>
+                    )}
+                    {documentReply && (
+                      <section
+                        className="pdf-source-reply"
+                        aria-label="Belge yanıtı"
+                      >
+                        <p>{documentReply.answer}</p>
+                        {documentReply.sources.map((hit) => (
+                          <button
+                            key={hit.page + ":" + hit.paragraph}
+                            onClick={() => go(hit.page)}
+                          >
+                            s. {hit.page} · §{hit.paragraph}
                           </button>
                         ))}
+                      </section>
+                    )}
+                    {(searching || searchResults.length > 0) && (
+                      <div className="search-results pdf-source-results">
                         <button
                           onClick={() => {
                             searchToken.current++;
+                            stopDocumentJob();
                             setSearching(false);
                             setSearchResults([]);
-                            setQuery("");
+                            setDocumentReply(null);
                           }}
                         >
-                          <X size={12} />
+                          {searching ? "Aramayı durdur" : "Sonuçları temizle"}
                         </button>
+                        {searchResults.map((hit) => (
+                          <div
+                            className="pdf-source-hit"
+                            key={hit.page + ":" + hit.paragraph}
+                          >
+                            <button onClick={() => go(hit.page)}>
+                              s. {hit.page} · §{hit.paragraph}
+                              {hit.ocr ? " · OCR" : ""}
+                            </button>
+                            <small title={hit.text}>
+                              {hit.text.length > 130
+                                ? hit.text.slice(0, 130) + "…"
+                                : hit.text}
+                            </small>
+                            <button
+                              aria-label={`Sayfa ${hit.page} bölüm ${hit.paragraph} metnini kopyala`}
+                              onClick={() =>
+                                void window.desktop
+                                  ?.copyPageText(hit.text)
+                                  .then(() =>
+                                    notify("Kaynak metin kopyalandı."),
+                                  )
+                                  .catch(() => notify("Kaynak kopyalanamadı."))
+                              }
+                            >
+                              Kopyala
+                            </button>
+                          </div>
+                        ))}
                       </div>
                     )}
                     <div className="page-count">
@@ -1409,6 +1636,8 @@ export default function App() {
                 width={viewportWidth}
                 zoom={state.zoom}
                 marks={page.marks}
+                layer={state.markLayer}
+                isolateLayer={state.isolateLayer}
                 tool={tool}
                 color={actualColor}
                 size={actualSize}
@@ -1741,12 +1970,22 @@ export default function App() {
               setTool={setTool}
               hideDock={focus}
               onExtract={extractPages}
+              markLayer={state.markLayer || "first"}
+              isolateLayer={state.isolateLayer || false}
+              onLayerChange={setMarkLayer}
             />
           </div>
           {pageSelected && !todayOpen && (
             <div className="page-selection-status" role="status">
-              Sayfa {state.page} seçili · {page.marks.length} çizim · Ctrl+C:
-              metni kopyala
+              Sayfa {state.page} seçili ·{" "}
+              {
+                page.marks.filter(
+                  (mark) =>
+                    !state.isolateLayer ||
+                    (mark.layer || "first") === (state.markLayer || "first"),
+                ).length
+              }{" "}
+              çizim · Ctrl+C: metni kopyala
             </div>
           )}
           <footer className="statusbar">
@@ -1872,7 +2111,14 @@ export default function App() {
         </>
       )}
       {(!doc || !pdf || todayOpen) && (
-        <StudyPanel desk={desk} color={actualColor} setTool={setTool} />
+        <StudyPanel
+          desk={desk}
+          color={actualColor}
+          setTool={setTool}
+          markLayer={state.markLayer || "first"}
+          isolateLayer={state.isolateLayer || false}
+          onLayerChange={setMarkLayer}
+        />
       )}
       {learning.running && (
         <div

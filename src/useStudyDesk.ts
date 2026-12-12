@@ -43,6 +43,7 @@ import {
   interruptInkRecognition,
 } from "./ink/client";
 import { handwritingWord, couldBeWord } from "./ink/wordIntent";
+import { visiblePluses } from "./ink/operators";
 import { hasNineLoop } from "./ink/digitIntent";
 import { wrongEntries } from "./learning";
 import { formulaStamp, textStamp } from "./math";
@@ -889,6 +890,7 @@ export function useStudyDesk(args: Args) {
       ],
       image: stamp.image,
       content: latex,
+      layer: capture.marks[0].layer,
       contentType: isText ? "text" : "math",
       sourceInk: original,
       color: capture.marks[0].color,
@@ -967,7 +969,10 @@ export function useStudyDesk(args: Args) {
     setLastFormula("");
     setLastExplanation(null);
     const current = a.state.pages[a.state.page]?.marks || [];
-    let group = liveInk.current.filter((m) => current.includes(m));
+    let group = liveInk.current.filter(
+      (m) =>
+        current.includes(m) && (m.layer || "first") === (mark.layer || "first"),
+    );
     const b = bounds(mark);
     if (
       b.width > a.viewportWidth * 1.05 ||
@@ -1025,10 +1030,13 @@ export function useStudyDesk(args: Args) {
           firstBox.height > wordBox.height * 0.58 &&
           Math.hypot(start[0] - end[0], start[1] - end[1]) <
             firstBox.width * 0.18;
-        let word = readWords
-          ? handwritingWord(readings, group.length, initialRound)
-          : null;
-        const wordLike = readWords && couldBeWord(readings, group.length);
+        const pluses = visiblePluses(group);
+        let word =
+          readWords && !pluses.length
+            ? handwritingWord(readings, group.length, initialRound)
+            : null;
+        const wordLike =
+          readWords && !pluses.length && couldBeWord(readings, group.length);
         if (!word && wordLike && window.desktop) {
           try {
             const models = await window.desktop.tutorStatus();
@@ -1114,7 +1122,49 @@ export function useStudyDesk(args: Args) {
           ) &&
           Math.abs(carbon.points[0][1] - carbon.points.at(-1)![1]) >
             box.height * 0.55;
-        const decoded = rankReadings(readings, chemistry, openCarbon);
+        const decoded = rankReadings(
+          readings,
+          chemistry,
+          openCarbon,
+          pluses.length,
+        );
+        if (!decoded.length && pluses.length && group.length <= 18) {
+          const operands = Array.from(
+            { length: pluses.length + 1 },
+            () => [] as Mark[],
+          );
+          for (const stroke of group) {
+            const box = bounds(stroke),
+              center = box.x + box.width / 2;
+            if (
+              pluses.some(
+                (x) => Math.abs(x - center) < Math.max(3, box.width * 0.34),
+              )
+            )
+              continue;
+            const i = pluses.findIndex((x) => center < x);
+            operands[i < 0 ? pluses.length : i].push(stroke);
+          }
+          const parts: string[] = [];
+          for (const strokes of operands) {
+            if (!strokes.length || epoch !== liveEpoch.current) return;
+            const { readings: local } = await recognizeInk(strokes, 3);
+            const best = local[0];
+            if (
+              !best?.complete ||
+              !/^\s*\d(?:[ \d]*\d)?\s*$/.test(best.text) ||
+              best.score < -0.6
+            )
+              return;
+            parts.push(best.text.replace(/\s/g, ""));
+          }
+          decoded.push({
+            latex: parts.join("+"),
+            label: "Toplama",
+            complete: false,
+            score: -1,
+          });
+        }
         const chosen = decoded[0];
         if (!chosen || (group.length <= 2 && /^[gG]$/.test(chosen.latex)))
           return;
@@ -1460,18 +1510,18 @@ export function useStudyDesk(args: Args) {
     }
     args.go(card.page || 1);
   };
-  const backupNotes = async () => {
+  const backupNotes = async (passphrase?: string) => {
     try {
       await flush();
-      if (await window.desktop?.backupNotebook(cards))
+      if (await window.desktop?.backupNotebook(cards, passphrase))
         args.notify("Defter yedeği kaydedildi.");
     } catch (e) {
       args.notify((e as Error).message);
     }
   };
-  const restoreNotes = async () => {
+  const restoreNotes = async (passphrase?: string) => {
     try {
-      const data = await window.desktop?.restoreNotebook();
+      const data = await window.desktop?.restoreNotebook(passphrase);
       if (!data) return;
       setCards((old) => {
         const map = new Map(old.map((c) => [c.id, c]));
@@ -1597,6 +1647,7 @@ export function useStudyDesk(args: Args) {
   };
   return {
     bulkWrong,
+    reportError: args.notify,
     practice,
     setPractice,
     quickNote,
