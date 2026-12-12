@@ -87,7 +87,7 @@ const { syncFolder } = require("../electron/markdown.cjs");
     const original = Buffer.from(await pdf.save());
     await writeFile(fixture, original);
     await window
-      .locator('input[type=file][accept*="pdf"]')
+      .locator('input[type=file][accept*="pdf"]:not([multiple])')
       .setInputFiles(fixture);
     await expect(window.getByLabel("Çizim alanı")).toBeVisible();
     const search = window.getByLabel("PDF içinde ara");
