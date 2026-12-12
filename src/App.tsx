@@ -197,10 +197,14 @@ export default function App() {
     pendingSave = useRef<Promise<unknown>>(Promise.resolve());
   const searchToken = useRef(0);
   const documentJob = useRef<string | null>(null);
-  const [documentReply, setDocumentReply] = useState<{
-    answer: string;
-    sources: PdfHit[];
-  } | null>(null);
+  const [documentReply, setDocumentReply] = useState<
+    | {
+        text: string;
+        sources: PdfHit[];
+      }[]
+    | null
+  >(null);
+  const [indexProgress, setIndexProgress] = useState("");
   const stopDocumentJob = () => {
     if (documentJob.current)
       void window.desktop?.tutorCancel(documentJob.current).catch(() => {});
@@ -812,106 +816,129 @@ export default function App() {
       notify((e as Error).message);
     }
   };
-  const search = async (ask = false) => {
+  const search = async (mode: "literal" | "semantic" | "ask" = "literal") => {
     if (!pdf || !doc || !query.trim()) return;
     const token = ++searchToken.current,
       source = pdf,
       id = doc.id;
+    const active = () =>
+      token === searchToken.current && current.current.pdf === source;
     const term = query.toLocaleLowerCase("tr").trim();
     setSearching(true);
+    setIndexProgress("");
     setSearchResults([]);
     setDocumentReply(null);
-    const best: { hit: PdfHit; score: number }[] = [];
-    const results: PdfHit[] = [];
+    const hits: PdfHit[] = [];
     let failures = 0;
+    const request = async <T,>(run: (id: string) => Promise<T>) => {
+      const job = crypto.randomUUID();
+      documentJob.current = job;
+      try {
+        return await run(job);
+      } finally {
+        if (documentJob.current === job) documentJob.current = null;
+      }
+    };
     try {
+      const desktop = window.desktop!;
+      const status =
+        mode === "literal" ? null : await desktop.documentModelStatus();
+      if (!active()) return;
+      if (mode === "semantic" && !status?.embedding)
+        throw new Error(
+          "Anlamla arama için Ollama’da paraphrase-multilingual modelini indir.",
+        );
+      if (mode === "ask" && !status?.models.length)
+        throw new Error(
+          "Belge yanıtı için Ollama’da qwen2.5:3b modelini indir.",
+        );
       const { indexedPage, pdfHits, evidenceScore } = await import("./pdfText");
-      for (let p = 1; p <= source.numPages && results.length < 160; p++) {
-        if (token !== searchToken.current || current.current.pdf !== source)
-          return;
+      for (let page = 1; page <= source.numPages && active(); page++) {
         try {
           const { paragraphs, ocr } = await indexedPage(
             source,
             id,
-            p,
+            page,
             searchOcr,
           );
-          if (token !== searchToken.current || current.current.pdf !== source)
-            return;
-          if (ask)
-            paragraphs.forEach((text, index) => {
-              const score = evidenceScore(text, term);
-              if (!score || (best.length >= 6 && best.at(-1)!.score >= score))
-                return;
-              best.push({
-                hit: { page: p, paragraph: index + 1, ocr, text },
-                score,
-              });
-              best.sort((a, b) => b.score - a.score);
-              if (best.length > 6) best.pop();
-            });
-          else
-            results.push(
-              ...pdfHits(paragraphs, p, term, ocr).slice(
+          if (!active()) return;
+          if (mode === "literal") {
+            hits.push(
+              ...pdfHits(paragraphs, page, term, ocr).slice(
                 0,
-                160 - results.length,
+                160 - hits.length,
               ),
             );
-          if (results.length && (p % 5 === 0 || p === source.numPages))
-            setSearchResults([...results]);
+            if (hits.length >= 160) break;
+          } else
+            paragraphs.forEach((text, i) => {
+              if (text.length >= 12)
+                hits.push({ page, paragraph: i + 1, text, ocr });
+            });
         } catch {
           failures++;
         }
+        if (page % 8 === 0)
+          setIndexProgress(`Metin · ${page}/${source.numPages}`);
       }
-      if (token === searchToken.current && current.current.pdf === source) {
-        if (ask) {
-          const evidence = best.map((row) => row.hit);
-          setSearchResults(evidence);
-          if (!evidence.length) {
-            notify("Soru için ilgili belge bölümü bulunamadı.");
-            return;
-          }
-          const models = await window.desktop!.tutorStatus();
-          if (token !== searchToken.current || current.current.pdf !== source)
-            return;
-          if (!models.length) {
-            notify(
-              "İlgili bölümler bulundu. Yanıt üretmek için yerel model kurulu olmalı.",
-            );
-            return;
-          }
-          const id = crypto.randomUUID();
-          documentJob.current = id;
-          try {
-            const reply = await window.desktop!.askDocument(id, {
-              question: query,
-              model: models[0],
-              passages: evidence.map((hit) => hit.text.slice(0, 1250)),
-            });
-            if (token === searchToken.current && current.current.pdf === source)
-              setDocumentReply({
-                answer: reply.quote
-                  ? "Kaynak alıntısı · " + reply.answer
-                  : reply.answer || "Kaynaklar açık bir yanıt vermedi.",
-                sources: reply.refs.map((n) => evidence[n - 1]).filter(Boolean),
-              });
-          } finally {
-            if (documentJob.current === id) documentJob.current = null;
-          }
-          return;
-        }
-        setSearchResults(results);
+      if (!active()) return;
+      let results = hits;
+      if (status?.embedding && results.length) {
+        const { rankSemantic } = await import("./semanticSearch");
+        const pages = new Set(hits.map((hit) => hit.page)).size;
+        results = await rankSemantic(
+          hits,
+          query,
+          id,
+          status.embedding,
+          (texts) => request((job) => desktop.embedDocument(job, texts)),
+          active,
+          (done) => setIndexProgress(`Anlam dizini · ${done}/${pages}`),
+        );
+      } else if (mode === "ask") {
+        results = hits
+          .map((hit) => ({ hit, score: evidenceScore(hit.text, term) }))
+          .filter((item) => item.score)
+          .sort((a, b) => b.score - a.score)
+          .map((item) => item.hit);
+      }
+      if (!active()) return;
+      results = results.slice(
+        0,
+        mode === "ask" ? 4 : mode === "semantic" ? 24 : 160,
+      );
+      setSearchResults(results);
+      if (!results.length || failures)
+        notify(
+          `${results.length} eşleşme${failures ? ` · ${failures} sayfa okunamadı` : ""}.`,
+        );
+      if (mode !== "ask") {
         if (results.length) go(results[0].page);
-        if (!results.length || failures)
-          notify(
-            `${results.length} eşleşme${failures ? ` · ${failures} sayfa okunamadı` : ""}.`,
-          );
+        return;
       }
+      if (!results.length || !status) return;
+      setIndexProgress("Yerel model yanıtlıyor");
+      const reply = await request((job) =>
+        desktop.askDocument(job, {
+          question: query,
+          model: status.models[0],
+          passages: results.map((hit) => hit.text.slice(0, 1000)),
+        }),
+      );
+      if (active())
+        setDocumentReply(
+          reply.claims.map((claim) => ({
+            text: claim.text,
+            sources: claim.refs.map((n) => results[n - 1]).filter(Boolean),
+          })),
+        );
     } catch (error) {
-      if (token === searchToken.current && current.current.pdf === source)
-        notify((error as Error).message);
+      if (active()) notify((error as Error).message);
     } finally {
-      if (token === searchToken.current) setSearching(false);
+      if (token === searchToken.current) {
+        setSearching(false);
+        setIndexProgress("");
+      }
     }
   };
   const setMarkLayer = (
@@ -1428,7 +1455,14 @@ export default function App() {
           )}
           <div className="desk">
             {left && !focus && (
-              <aside className="sidebar left-sidebar">
+              <aside
+                className="sidebar left-sidebar"
+                data-research={
+                  searching ||
+                  searchResults.length > 0 ||
+                  Boolean(documentReply)
+                }
+              >
                 <div className="sidebar-tabs">
                   <button
                     className={sideTab === "pages" ? "active" : ""}
@@ -1488,11 +1522,23 @@ export default function App() {
                       />{" "}
                       Taranmış sayfaları da oku
                     </label>
+                    <button
+                      className="pdf-ask"
+                      disabled={!query.trim() || searching}
+                      onClick={() => void search("semantic")}
+                    >
+                      Anlamla ara
+                    </button>
+                    {searching && indexProgress && (
+                      <small className="pdf-index-status" role="status">
+                        {indexProgress}
+                      </small>
+                    )}
                     {!tutorLocked && (
                       <button
                         className="pdf-ask"
                         disabled={!query.trim() || searching}
-                        onClick={() => void search(true)}
+                        onClick={() => void search("ask")}
                       >
                         Belgeye sor
                       </button>
@@ -1502,14 +1548,22 @@ export default function App() {
                         className="pdf-source-reply"
                         aria-label="Belge yanıtı"
                       >
-                        <p>{documentReply.answer}</p>
-                        {documentReply.sources.map((hit) => (
-                          <button
-                            key={hit.page + ":" + hit.paragraph}
-                            onClick={() => go(hit.page)}
-                          >
-                            s. {hit.page} · §{hit.paragraph}
-                          </button>
+                        {!documentReply.length && (
+                          <p>Kaynaklar bu soruyu yanıtlamak için yetersiz.</p>
+                        )}
+                        {documentReply.map((claim, i) => (
+                          <div className="pdf-claim" key={i}>
+                            <p>{claim.text}</p>
+                            {claim.sources.map((hit) => (
+                              <button
+                                key={hit.page + ":" + hit.paragraph}
+                                title={hit.text}
+                                onClick={() => go(hit.page)}
+                              >
+                                s. {hit.page} · §{hit.paragraph}
+                              </button>
+                            ))}
+                          </div>
                         ))}
                       </section>
                     )}

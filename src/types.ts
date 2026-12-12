@@ -98,7 +98,20 @@ export type Study = {
   exam: Exam | null;
   examHistory: Exam[];
 };
+export type MarkdownLink = { folderId: string; file: string; revision: string };
+export type MarkdownNote = {
+  id: string;
+  title: string;
+  body: string;
+  markdown?: MarkdownLink;
+};
+type MarkdownSync = {
+  patches: (Partial<MarkdownNote> & { id: string })[];
+  imports: MarkdownNote[];
+  conflicts: number;
+};
 export type NoteCard = {
+  markdown?: MarkdownLink;
   id: string;
   title: string;
   body: string;
@@ -165,10 +178,23 @@ export interface Desktop {
   copyPageText(text: string): Promise<void>;
   tutorStart(): Promise<string[]>;
   tutorStatus(): Promise<string[]>;
+  markdownFolder(): Promise<string | null>;
+  chooseMarkdownFolder(): Promise<string | null>;
+  disconnectMarkdownFolder(): Promise<void>;
+  syncMarkdown(folder: string, cards: MarkdownNote[]): Promise<MarkdownSync>;
+  documentModelStatus(): Promise<{
+    models: string[];
+    embedding: string | null;
+  }>;
+  embedDocument(id: string, input: string[]): Promise<number[][]>;
   askDocument(
     id: string,
     payload: { question: string; passages: string[]; model: string },
-  ): Promise<{ answer: string; refs: number[]; quote?: boolean }>;
+  ): Promise<{
+    answer: string;
+    refs: number[];
+    claims: { text: string; refs: number[] }[];
+  }>;
   tutorAsk(
     id: string,
     payload: {

@@ -34,6 +34,7 @@ import {
   Sigma,
   PenLine,
 } from "lucide-react";
+import AudioNote from "./AudioNote";
 import type { StudyDesk } from "./useStudyDesk";
 import {
   commandNames,
@@ -722,7 +723,45 @@ export default function StudyPanel({
                   </button>
                 </div>
                 <details className="studio-hint">
-                  <summary>Açık format</summary>
+                  <summary>Yerel dosyalar</summary>
+                  <div className="notebook-actions local-note-tools">
+                    <AudioNote onNote={d.makeCard} />
+                    <button
+                      disabled={d.markdown.busy}
+                      onClick={() => void d.markdown.choose()}
+                    >
+                      {d.markdown.folder
+                        ? "Klasörü değiştir"
+                        : "Markdown klasörü"}
+                    </button>
+                    {d.markdown.folder && (
+                      <>
+                        <button
+                          disabled={d.markdown.busy}
+                          onClick={() => void d.markdown.sync()}
+                        >
+                          Eşitle
+                        </button>
+                        <button
+                          disabled={d.markdown.busy}
+                          onClick={() => void d.markdown.disconnect()}
+                        >
+                          Bağlantıyı kes
+                        </button>
+                      </>
+                    )}
+                    {(d.markdown.folder || d.markdown.message) && (
+                      <small
+                        className="note-local-status"
+                        title={d.markdown.folder ?? ""}
+                      >
+                        {d.markdown.folder?.split(/[\\/]/).at(-1)}{" "}
+                        {d.markdown.busy
+                          ? "· Eşitleniyor"
+                          : d.markdown.message && "· " + d.markdown.message}
+                      </small>
+                    )}
+                  </div>
                   <div className="notebook-actions">
                     <button
                       disabled={!d.cards.length}

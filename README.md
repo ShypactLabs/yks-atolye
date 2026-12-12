@@ -1,33 +1,51 @@
 # YKS Atölye
 
-PDF soru bankalarıyla çalışmak için Türkçe, Windows odaklı bir masaüstü uygulaması. Kendi kitabını aç, PDF üzerinde fareyle çöz, şıklarını işaretle ve yanlışlarını tekrar kuyruğuna taşı.
+**Türkçe, yerel PDF çalışma masası ve Markdown defteri.** PDF kitabını aç, fareyle üzerinde çalış, işaretlerini tekrar için sakla ve notlarını kendi klasöründe tut.
 
-[Windows sürümünü indir](../../releases/latest) · [Katkı rehberi](CONTRIBUTING.md) · [Örnek soru paketi](examples/soru-paketi.json)
+[Windows x64 sürümünü indir](../../releases/latest) · [Katkı rehberi](CONTRIBUTING.md) · [Örnek soru paketi](examples/soru-paketi.json)
 
-![Atölye’de özgün bir matematik sorusu ve PDF çalışma alanı](docs/assets/pdf-calisma.png)
+![YKS Atölye’de PDF çalışma masası ve kaynak gösteren yerel belge asistanı](docs/assets/github-onizleme.png)
+
+## PDF’ten deftere
+
+| Belge asistanı                                                                                                                                                                  | Anlamla arama                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ![Hücre fizyolojisi PDF’inde yerel modelin yanıtı ve sayfa-paragraf kaynak düğmeleri](docs/assets/belge-asistani.png)                                                           | ![Enerji dönüşümü sorgusunun belge içindeki ilgili metin bölümleri](docs/assets/anlamla-arama.png)                                                     |
+| **Belgeye sor** yanıtı ilgili metin parçalarından üretir. Her yanıta bağlı **s.** düğmesi PDF sayfasını açar. **§** numarası Atölye’nin o sayfada çıkardığı paragrafı gösterir. | **Anlamla ara** sonuçları anlam benzerliğine göre sıralar. **Taranmış sayfaları da oku** ile yalnızca görsel içeren sayfalarda yerel OCR çalıştırılır. |
+
+| Markdown defteri                                                                                                                                                                                             | Konuşmadan nota                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![PDF yanında bağlı Markdown klasörü, denklemin önizlemesi ve notlar](docs/assets/defter-markdown.png)                                                                                                       | ![Türkçe ses dosyasından oluşturulan, düzenlenebilir çalışma notu](docs/assets/ses-notu.png)                                                               |
+| **Defter → Yerel dosyalar → Markdown klasörü** ile kendi klasörünü bağla. Üst klasördeki `.md` dosyalarını başka bir editörde de düzenleyebilirsin. İki tarafta düzenlenen bir notun iki sürümü de saklanır. | **Sesi yazıya çevir** Türkçe ses kayıtlarından düzenlenebilir not oluşturur. Dosyalar en fazla 10 dakika ve 50 MB olabilir. Kayıtlar yerel olarak işlenir. |
 
 ## Başlangıç
 
-1. Windows x64 sürümünün `yks-atolye.exe` dosyasını indirip aç.
-2. **PDF aç** ile bir soru bankası seç veya **Bugün → Özgün örnek PDF’yi aç** ile dene. Örnekler başlangıçtan ileriye doğru özgün TYT, AYT ve İngilizce YDT soruları içerir.
-3. **YKS → Soru → Kitap veya sayfa aralığı tara** ile bir bölümü veya kitabın tamamını sırayla tara. Taranmış sayfalar atlanır. İşlemi durdurup daha sonra aynı aralıkla sürdürebilirsin.
-4. **Soru asistanı** ile bir soru seç. Yerel Ollama ve Qwen3‑VL modeli kuruluysa ipucu, adım adım çözüm veya çözüm kontrolü iste. Yanıt dili varsayılan olarak Türkçedir ve İngilizce seçilebilir.
+1. [Windows sürümünden](../../releases/latest) `yks-atolye.exe` dosyasını indir. Paket taşınabilirdir. İndirmenin SHA‑256 özetini sürümdeki `SHA256SUMS.txt` dosyasında bulabilirsin.
+2. **PDF aç** ile kendi belgeni aç. Kalem, silgi, fosforlu kalem, serbest ve otomatik şekil çizimi, Ctrl+Z ve Ctrl+Y model kurulmadan çalışır.
+3. **YKS → Soru** bölümünde kitap veya sayfa aralığını tara. PDF üzerinde çalışırken sorulara ilerle, A–E cevaplarını takip et ve yanlışları tekrar kuyruğuna ekle.
+4. **Deneme** bölümünde süre, optik form, cevap anahtarı ve net hesabını kullan. Öğrenme görünümünde haftalık planını ve konu ilerlemeni izle.
 
-Kalem, silgi, vurgulayıcı, şekiller, geri alma, optik form, cevap anahtarıyla net hesabı, defter, günlük tekrar ve haftalık plan model olmadan çalışır. Deneme disiplini açıkken çözüm yardımı devre dışıdır. Öğrenme ekranı Markdown ve JSON çalışma raporu üretir. Raporu inceleyip paylaşacağın kişiyi veya hizmeti sen seçersin.
+Atölye özgün PDF’yi olduğu gibi saklar. Çizimler ve çalışma verileri ayrı tutulur. PDF dışa aktarma yeni dosya oluşturur ve var olan çıktı yolunun üzerine yazmaz.
 
-## Kendi içeriklerini ekle
+## Yerel modeller
 
-[Örnek JSON paketini](examples/soru-paketi.json) kopyala ve sorularını yaz. **Bugün → Soru paketi** ile içe aktar. Her soru beş şık ve bir doğru cevap içerir. Atölye her soru için çözüm alanı, paketin sonunda da cevap anahtarı ve kısa açıklamalar oluşturur. İçe aktarılan pakete normal PDF gibi çizim ve not eklenebilir.
+Temel kullanım, çizim, OCR, notlar, Markdown eşitleme ve Türkçe ses dosyası transkripsiyonu modelleri ayrıca kurmadan çalışır. Belgeye soru sormak, anlamla aramak veya görüntülü soru asistanını kullanmak için [Windows Ollama’yı](https://ollama.com/download/windows) başlat ve istediğin özellik için ilgili modeli indir.
 
-Örnekler bu proje için yazılmıştır. PDF’leri ve soru paketlerini paylaşırken yalnız paylaşma hakkına sahip olduğun içeriği kullan.
+```powershell
+ollama pull qwen2.5:3b                # Metinden kaynaklı belge yanıtı
+ollama pull paraphrase-multilingual   # Anlamla arama
+ollama pull qwen3-vl:4b               # Görüntülü soru asistanı ve isteğe bağlı el yazısı okuma
+```
 
-## Yerel yapay zekâ
+İlk semantik arama belgeyi dizinler. Sonraki aramalarda sayfa vektörleri bilgisayarındaki dizinden alınır. Uygulama yerel belge asistanına yalnızca ilgili parçaları gönderir. OCR ve model yorumları hata içerebilir. Yanıtı kontrol ederken sayfa ve paragraf kaynaklarını kullan. [Ollama anlamsal model bilgisi](https://ollama.com/library/paraphrase-multilingual)
 
-Model kurulumu isteğe bağlıdır. [Ollama’yı kur](https://ollama.com/download/windows) ve `ollama pull qwen3-vl:4b` ile modeli indir. Atölye, seçilen kesiti bilgisayarındaki Ollama sunucusuna gönderir. Dosyaların tamamı yerel modelin isteklerine eklenmez. İlk model yanıtı yükleme nedeniyle daha uzun sürebilir. OCR sonuçları soru adayıdır ve modelin cevabı değişebilir. Yanıtı cevap anahtarıyla karşılaştır.
+Markdown eşitleme seçilen klasördeki metin notlarını yazar. Görseller, tekrar geçmişi ve notların yapılandırılmış çalışma verileri için JSON ve şifreli defter yedeğini kullan. Eşitleme dosyaları şifrelenmemiş düz metindir.
 
-## Kaynaktan çalıştır
+## İçerik ve katkı
 
-Windows, Node.js 24 ve npm ile:
+**Bugün → Soru paketi** ile [JSON örneğini](examples/soru-paketi.json) temel alan özgün TYT, AYT veya İngilizce YDT içeriğini ekle. Her soru beş şık ve bir doğru cevap içerir. Atölye çözüm boşlukları, cevap anahtarı ve açıklama sayfalarını PDF olarak üretir. Projede paylaşılan içerikleri kullanmadan önce [katkı rehberindeki](CONTRIBUTING.md) içerik koşullarına bak.
+
+Windows ve Node.js 24 ile kaynaktan çalışma:
 
 ```powershell
 npm ci
@@ -37,27 +55,8 @@ npm start
 npm run package
 ```
 
-Yalnız model dosyalarını yeniden indirmek gerektiğinde Python 3 ile `npm run models` çalıştırılabilir. Qwen modeli bu indirmeye dahil değildir.
+`npm run test:local` PDF koruması, OCR ve not eşitlemesini sınar. Yerel modeller kuruluysa `npm run test:local -- --rag` komutu model kaynaklarını ve anlam aramasını da sınar. `YKS_AUDIO_FIXTURE` ortam değişkenine Türkçe bir WAV dosyası vererek ses akışını çalıştırabilirsin.
 
 ## Lisans
 
-Atölye’nin kendi kodu ve özgün örnekleri, [PolyForm Noncommercial 1.0.0](LICENSE) koşulları altında ticari olmayan kullanıma, değişikliğe ve dağıtıma açıktır. Telif bildirimi ve lisans metni kopyalarla birlikte korunur. Bağımlılıkların ayrı lisansları [üçüncü taraf bildirimlerinde](resources/SOURCES.md) ve [lisans klasöründe](resources/licenses) bulunur.
-
-Atölye bağımsız bir öğrenci çalışma aracıdır. Resmî ÖSYM ürünü değildir.
-
-### Canlı çizim ve seçim
-
-Kalemle çizdiğin belirgin geometrik şekil, fareyi bırakmadan önce önizlenir. Şekil yardımını **YKS → Araç** sekmesinden açıp kapatabilirsin. Ctrl+Z işlemi geri alır ve **Seç → Özgün** tanınan çizimin ham noktalarını geri getirir.
-
-Açık PDF’de **Ctrl+A** o sayfayı ve çizimlerini seçer. **Ctrl+C** sayfanın kopyalanabilir metnini alır. Metin girişlerinde bu kısayollar yazı alanıyla sınırlı kalır. El yazısı ayarı yaygın Türkçe ders sözcüklerini formüllerden ayırır. Seçilen yerel görsel model çalışıyorsa belirsiz bir sözcük için ayrıca öneri üretebilir.
-
-Geliştirici atfı [NOTICE](NOTICE) dosyasında bulunur.
-
-## 3.4 · Yerel çalışma masası
-
-- Sayfa üstündeki sade sayı dizgisi kalemin rengini izler. Görünen artı işaretleri korunur. Emin olunmayan bir okuma, özgün çizimin üzerine kendiliğinden yazılmaz.
-- Defterde Markdown ve JSON çıktı, parola ile şifrelenmiş yedek, `[[Not başlığı]]` ile çift yönlü not bağlantıları, formül ve kod önizlemesi, tetikleyici kuralları ve `{{yanıt}}` gizleme bulunur. Şifreli yedek ayrı bir dosyadır. Defterin yerel çalışma kopyası JSON olarak saklanır.
-- PDF aramada **Taranmış sayfaları da oku** seçeneği yerel OCR’ı kullanır. PDF sayfa numarası ve uygulamanın oluşturduğu bölüm numarası ile metni gösterir. **Belgeye sor** seçeneği isteğe bağlı yerel modele yalnız ilgili metin parçalarını verir.
-- **YKS → Araç → İşaretleme katmanları** altında ilk geçiş, tekrar 1 ve tekrar 2 arasında seç. Tekrar ve yanlış işaretli sayfaları yeni bir PDF olarak çıkar. **Alt+Sol/Sağ** ile belge içi sayfa geçmişinde ilerle. PDF dışa aktarımı yeni dosya oluşturur.
-
-Belgeye sor yanıtı, kaynak başvurusu gösterse bile metni yanlış yorumlayabilir. Bölüm numarası arama sırasında oluşturulan metin bloklarını gösterir.
+Atölye’nin kodu ve özgün örnekleri [PolyForm Noncommercial 1.0.0](LICENSE) koşulları altında ticari olmayan kullanıma, değişikliğe ve dağıtıma açıktır. [Geliştirici atfı](NOTICE) ve lisans metni kopyalarla birlikte korunur. Bağımlılık lisansları [üçüncü taraf bildirimlerinde](resources/SOURCES.md) bulunur. Atölye bağımsız bir öğrenci çalışma aracıdır.

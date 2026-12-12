@@ -20,6 +20,7 @@ const {
 } = require("./notebookCrypto.cjs");
 const tutorService = require("./tutor.cjs");
 tutorService.registerTutor(ipcMain);
+require("./markdown.cjs").registerMarkdown(ipcMain, app, dialog, BrowserWindow);
 app.on("will-quit", tutorService.stopOwnedTutor);
 const fs = require("node:fs/promises");
 const path = require("node:path");

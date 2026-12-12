@@ -4,6 +4,14 @@ contextBridge.exposeInMainWorld("desktop", {
   copyPageText: (text) => ipcRenderer.invoke("page:copy-text", text),
   tutorStart: () => ipcRenderer.invoke("tutor:start"),
   tutorStatus: () => ipcRenderer.invoke("tutor:status"),
+  markdownFolder: () => ipcRenderer.invoke("markdown:folder"),
+  chooseMarkdownFolder: () => ipcRenderer.invoke("markdown:choose"),
+  disconnectMarkdownFolder: () => ipcRenderer.invoke("markdown:disconnect"),
+  syncMarkdown: (folder, cards) =>
+    ipcRenderer.invoke("markdown:sync", folder, cards),
+  documentModelStatus: () => ipcRenderer.invoke("tutor:document-status"),
+  embedDocument: (id, input) =>
+    ipcRenderer.invoke("tutor:embed", id, { input }),
   askDocument: (id, payload) =>
     ipcRenderer.invoke("tutor:document", id, payload),
   tutorAsk: (id, payload) => ipcRenderer.invoke("tutor:ask", id, payload),

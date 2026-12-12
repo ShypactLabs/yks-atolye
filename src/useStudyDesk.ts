@@ -53,6 +53,8 @@ import {
   rankReadings,
   type Explanation,
 } from "./mathAssist";
+import { useMarkdownFolder } from "./useMarkdownFolder";
+
 export type DeskTab = "tools" | "notes" | "questions" | "exam" | "voice";
 type Args = {
   pdf: PDFDocumentProxy | null;
@@ -194,6 +196,7 @@ export function useStudyDesk(args: Args) {
   const notes = useRef(cards);
   const voiceGeneration = useRef(0);
   notes.current = cards;
+  const markdown = useMarkdownFolder(notesReady, cards, setCards);
   const ready = useRef(notesReady);
   ready.current = notesReady;
   const notesPending = useRef<Promise<unknown>>(Promise.resolve()),
@@ -1727,6 +1730,7 @@ export function useStudyDesk(args: Args) {
     cards,
     setCards,
     notesReady,
+    markdown,
     noteId,
     setNoteId,
     noteQuery,

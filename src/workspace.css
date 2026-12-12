@@ -204,7 +204,7 @@
 }
 
 .today-suggestion {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
   margin-top: 10px;
   padding-top: 9px;
   display: flex;
@@ -389,9 +389,12 @@
 }
 .pdf-source-reply {
   margin: 0 8px 8px;
-  max-height: 230px;
+  max-height: min(35vh, 315px);
   overflow: auto;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 .note-trigger {
   width: 100%;
@@ -436,4 +439,53 @@
 }
 .note-editor details > div > button {
   margin-inline-end: 5px;
+}
+.pdf-claim + .pdf-claim {
+  margin-top: 0.65rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+.pdf-index-status,
+.note-local-status {
+  display: block;
+  padding: 0.25rem 0;
+  color: var(--muted);
+}
+.local-note-tools {
+  flex-wrap: wrap;
+}
+.local-note-tools .note-local-status {
+  flex-basis: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pdf-source-reply,
+  .local-note-tools {
+    animation: note-enter 170ms ease-out both;
+  }
+  @keyframes note-enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
+
+@media (min-width: 1100px) {
+  .left-sidebar[data-research="true"] {
+    width: 256px;
+  }
+}
+.pdf-claim p {
+  margin: 2px 0 7px;
+  line-height: 1.43;
+}
+.pdf-claim button {
+  display: inline-flex;
+  margin: 0 4px 4px 0;
+  border-radius: 5px;
+  padding: 2px 5px;
+  color: var(--accent);
+}
+.pdf-index-status {
+  margin-inline: 10px;
 }

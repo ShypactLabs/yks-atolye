@@ -1,6 +1,12 @@
 const { _electron, expect } = require("@playwright/test");
 const { PDFDocument, StandardFonts } = require("pdf-lib");
-const { mkdtemp, readFile, writeFile } = require("node:fs/promises");
+const {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  writeFile,
+} = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join, resolve } = require("node:path");
 const {
@@ -8,6 +14,7 @@ const {
   unlockNotebook,
 } = require("../electron/notebookCrypto.cjs");
 const root = resolve(__dirname, "..");
+const { syncFolder } = require("../electron/markdown.cjs");
 
 (async () => {
   const sample = { version: 1, cards: [{ title: "Gizli test notu" }] };
@@ -23,6 +30,21 @@ const root = resolve(__dirname, "..");
   ).rejects.toThrow();
 
   const profile = await mkdtemp(join(tmpdir(), "yks-open-workflow-"));
+  const conflictFolder = join(profile, "conflict");
+  await mkdir(conflictFolder);
+  const note = { id: "merge-test", title: "Enerji", body: "İlk sürüm" };
+  const first = await syncFolder(conflictFolder, [note]);
+  expect(first.patches).toHaveLength(1);
+  const link = first.patches[0].markdown;
+  const conflictFile = join(conflictFolder, link.file);
+  await writeFile(conflictFile, "# Enerji\n\nDisk içeriği", "utf8");
+  const merge = await syncFolder(conflictFolder, [
+    { ...note, markdown: link, body: "Defter içeriği" },
+  ]);
+  expect(merge.conflicts).toBe(1);
+  expect(merge.patches[0].body).toBe("Disk içeriği");
+  expect(merge.imports[0].body).toBe("Defter içeriği");
+  expect(await readFile(conflictFile, "utf8")).toContain("Disk içeriği");
   const fixture = join(profile, "ornek-orijinal.pdf");
   const app = await _electron.launch({
     executablePath: process.env.YKS_EXE || undefined,
@@ -125,7 +147,7 @@ const root = resolve(__dirname, "..");
     await panel.getByText("Markdown önizlemesi", { exact: true }).click();
     await expect(panel.locator(".katex")).toBeVisible();
     await expect(panel.locator(".hljs-keyword")).toHaveText("const");
-    await panel.getByText("Açık format", { exact: true }).click();
+    await panel.getByText("Yerel dosyalar", { exact: true }).click();
     const archive = join(profile, "defter.json");
     await app.evaluate(({ dialog }, filePath) => {
       dialog.showSaveDialog = async () => ({ filePath, canceled: false });
@@ -139,21 +161,87 @@ const root = resolve(__dirname, "..");
       )
       .toBe("Hücre");
 
-    if (process.argv.includes("--rag")) {
-      const response = await window.evaluate(async () => {
-        const [model] = await window.desktop.tutorStatus();
-        return window.desktop.askDocument(crypto.randomUUID(), {
-          model,
-          question: "Mitokondri ne üretir?",
-          passages: ["Mitokondri ATP üretir."],
-        });
+    const notes = join(profile, "Markdown");
+    await mkdir(notes);
+    const external = join(notes, "harici.md");
+    await writeFile(external, "# Dış not\n\n[[Hücre]]", "utf8");
+    await app.evaluate(({ dialog }, folder) => {
+      dialog.showOpenDialog = async () => ({
+        filePaths: [folder],
+        canceled: false,
       });
-      expect(response.answer).toMatch(/ATP/);
-      expect(response.refs).toEqual([1]);
-      console.log(response.quote ? "PASS: local model tried, exact source quote fallback" : "PASS: actual local model, bounded source index");
+    }, notes);
+    await panel
+      .getByRole("button", { name: "Markdown klasörü", exact: true })
+      .click();
+    await expect(
+      panel.getByRole("button", { name: /^Dış not / }),
+    ).toBeVisible();
+    await expect.poll(async () => (await readdir(notes)).length).toBe(2);
+    const created = (await readdir(notes)).find((name) =>
+      name.startsWith("yks-"),
+    );
+    await window.getByLabel("Defter notu").fill("Uygulama içi düzenleme");
+    await expect
+      .poll(() => readFile(join(notes, created), "utf8"))
+      .toContain("Uygulama içi düzenleme");
+    await writeFile(join(notes, "sakla.pdf"), original);
+    await writeFile(
+      join(notes, created),
+      "# Hücre\n\nDiskten düzenleme",
+      "utf8",
+    );
+    await panel.getByRole("button", { name: "Eşitle", exact: true }).click();
+    await expect(window.getByLabel("Defter notu")).toHaveValue(
+      "Diskten düzenleme",
+    );
+    expect(await readFile(join(notes, "sakla.pdf"))).toEqual(original);
+    expect(await readFile(fixture)).toEqual(original);
+    if (process.env.YKS_AUDIO_FIXTURE) {
+      await panel
+        .getByLabel("Ses dosyası", { exact: true })
+        .setInputFiles(process.env.YKS_AUDIO_FIXTURE);
+      await expect(
+        panel.getByText("Metin deftere eklendi.", { exact: true }),
+      ).toBeVisible({ timeout: 90000 });
+      await expect(window.getByLabel("Defter notu")).toHaveValue(/\S/);
+      console.log("PASS: offline Vosk audio file to notebook");
+    }
+
+    if (process.argv.includes("--rag")) {
+      await search.fill("enerji molekülü hangi yapıda elde edilir?");
+      await window
+        .getByRole("button", { name: "Anlamla ara", exact: true })
+        .click();
+      await expect(window.getByText("s. 1 · §1", { exact: true }))
+        .toBeVisible({
+          timeout: 18000,
+        })
+        .catch(async (error) => {
+          console.log(
+            await window
+              .locator(".toast,.pdf-source-results")
+              .allTextContents(),
+          );
+          throw error;
+        });
+      await search.fill(
+        "Hücre madde taşımak için mitokondrinin ürettiği hangi molekülü kullanır?",
+      );
+      await window
+        .getByRole("button", { name: "Belgeye sor", exact: true })
+        .click();
+      const response = window.getByRole("region", { name: "Belge yanıtı" });
+      await expect(response).toContainText(/ATP/, { timeout: 120000 });
+      await expect(
+        response.getByRole("button", { name: "s. 1 · §1" }).first(),
+      ).toBeVisible();
+      console.log(
+        "PASS: actual local answer with bounded source and semantic search",
+      );
     }
     console.log(
-      "PASS: offline OCR and navigation, immutable source PDF, Markdown and JSON, authenticated encrypted export.",
+      "PASS: offline OCR and navigation, immutable source PDF, Markdown folder sync and JSON, authenticated encrypted export.",
     );
   } finally {
     await app.close();
