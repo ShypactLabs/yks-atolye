@@ -13,9 +13,10 @@ const { join, resolve } = require("node:path");
     await win
       .getByRole("button", { name: "PDF kütüphanesi", exact: true })
       .click();
-    await expect(
-      win.getByRole("heading", { name: "PDF kütüphanesi", exact: true }),
-    ).toBeVisible();
+    await expect(win.locator(".stitch-workspace iframe")).toHaveAttribute(
+      "title",
+      "PDF kütüphanesi",
+    );
     await win
       .getByRole("button", { name: "Çalışma masası", exact: true })
       .click();
@@ -40,7 +41,10 @@ const { join, resolve } = require("node:path");
     const rect = await anchor.boundingBox();
     expect(rect.width).toBeGreaterThan(20);
     await win.getByRole("button", { name: "Bugün", exact: true }).click();
-    await win.getByRole("button", { name: /Bu kesiti yeniden çöz/ }).click();
+    await win
+      .frameLocator(".stitch-workspace iframe")
+      .getByRole("button", { name: /Bu kesiti yeniden çöz/ })
+      .click();
     await expect(anchor).toBeInViewport();
     if (process.env.YKS_CAPTURE) {
       await win.screenshot({ path: "docs/assets/pdf-kesit-baglantisi.png" });
@@ -59,7 +63,9 @@ const { join, resolve } = require("node:path");
     await win.reload();
     const deskButton = win.getByRole("button", { name: "Bugün", exact: true });
     if (await deskButton.isVisible()) await deskButton.click();
-    const linked = win.getByRole("button", { name: /Bu kesiti yeniden çöz/ });
+    const linked = win
+      .frameLocator(".stitch-workspace iframe")
+      .getByRole("button", { name: /Bu kesiti yeniden çöz/ });
     await expect(linked).toBeVisible();
     if (process.env.YKS_CAPTURE) {
       await win.screenshot({ path: "docs/assets/calisma-masasi-37.png" });

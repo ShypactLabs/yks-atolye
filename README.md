@@ -8,7 +8,11 @@
 
 ![YKS Atölye stüdyo bannerı](public/stitch/banner.jpg)
 
-**Stüdyo tasarımı** ile verilen Stitch yerleşimlerinin onunu uygulamada çevrimdışı açabilirsin. Ekranların üstündeki düğme ilgili çalışma aracına götürür. Taslakların örnek verileri ve kendi gösterim betikleri çalışma veritabanıyla birleştirilmemiştir. Haricî adresi yanıt vermeyen kapaklar yerel simge veya metin yer tutucuyla gösterilir.
+## Stüdyo çalışma alanı
+
+Uygulama Stitch çalışma masasıyla açılır. PDF kütüphanesi yerel belgeleri gösterir. Günlük hedefler defterdeki görevleri okur ve tamamlanma durumunu notla birlikte kaydeder. PDF ekranı gerçek kalem katmanını, Pomodoro gerçek sayacı kullanır. Sayfa düzenleyici eklenen PDF’lerden yeni bir dosya çıkarır ve özgünleri değiştirmez.
+
+Bu ön sürümde bazı formül, analiz ve diğer yardımcı kontroller mevcut çalışma araçlarına geçiş açar. ZIP’teki bütün örnek kontroller birebir tamamlanmış değildir.
 
 ## Çalışma masası ve bağlı kesitler
 

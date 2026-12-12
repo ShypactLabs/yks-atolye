@@ -1,6 +1,6 @@
 {
   "name": "yks-atolye",
-  "version": "3.8.0",
+  "version": "3.9.0-beta.1",
   "description": "Fare ile hassas PDF çalışma masası",
   "main": "electron/main.cjs",
   "author": {
@@ -72,7 +72,7 @@
     "appId": "local.yks.atolye",
     "productName": "YKS Atölye",
     "directories": {
-      "output": "release/yks-3.8.0",
+      "output": "release/yks-3.9.0-beta.1",
       "app": "build-app"
     },
     "files": [

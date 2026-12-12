@@ -55,8 +55,7 @@ import { EditHistory } from "./history";
 import { displayColor } from "./drawing";
 import { useStudyDesk } from "./useStudyDesk";
 import StudyPanel, { StudyBar, QuickStudy } from "./StudyPanel";
-import TodayWorkspace from "./TodayWorkspace";
-import StitchStudio from "./StitchStudio";
+import StitchWorkspace, { type StudioScreen } from "./StitchWorkspace";
 import TutorPanel, { type TutorSelection } from "./TutorPanel";
 import { renderTutorArea, type TutorArea } from "./tutorCrop";
 import ReviewRun from "./ReviewRun";
@@ -134,8 +133,7 @@ function Button({
 export default function App() {
   const [appearance, setAppearance] = useAppearance();
   const [comfortOpen, setComfortOpen] = useState(false);
-  const [stitchOpen, setStitchOpen] = useState(false);
-  const [stitchLibrary, setStitchLibrary] = useState(false);
+  const [studioScreen, setStudioScreen] = useState<StudioScreen>("masa");
   const [inspector, setInspector] = useState<"pen" | "notes" | "timer">("pen");
   const [library, setLibrary] = useState<Meta[]>([]),
     [doc, setDoc] = useState<Meta | null>(null),
@@ -1214,6 +1212,61 @@ export default function App() {
     },
     duplicate: desk.duplicate,
   };
+  const renderPdfBoard = (width: number) =>
+    doc && pdf ? (
+      <PageCanvas
+        key={doc.id + ":" + state.page}
+        pdf={pdf}
+        page={state.page}
+        width={width}
+        zoom={state.zoom}
+        marks={page.marks}
+        layer={state.markLayer}
+        isolateLayer={state.isolateLayer}
+        tool={tool}
+        color={actualColor}
+        size={actualSize}
+        opacity={tool === "highlighter" ? opacity : 1}
+        smoothing={smoothing}
+        pressure={pressure}
+        night={appearance.paper === "night"}
+        dash={desk.dash}
+        fill={desk.fill ? actualColor : undefined}
+        fillOpacity={0.18}
+        smart={desk.smart}
+        sourceRegion={
+          desk.sourceRegion?.docId === doc.id &&
+          desk.sourceRegion?.page === state.page
+            ? desk.sourceRegion.region
+            : undefined
+        }
+        onClearSource={desk.clearSourceRegion}
+        selected={desk.selected}
+        allSelected={pageSelected}
+        onSelect={(id) => {
+          setAllPage(null);
+          desk.setSelected(id);
+        }}
+        stamp={desk.pendingStamp}
+        onPlaced={() => {
+          desk.setPendingStamp(null);
+          setTool("select");
+        }}
+        onRegion={(box, kind) => {
+          if (kind === "aiRegion") void captureTutor(box);
+          else void desk.region(box, kind);
+        }}
+        questions={desk.pageQuestions}
+        activeQuestion={desk.study.active}
+        onQuestion={desk.focusQuestion}
+        onCommit={commit}
+        onInk={desk.onInk}
+        onInkStart={desk.onInkStart}
+        onAnswerInk={desk.answerInk}
+        onError={notify}
+        onSize={sizeCallback}
+      />
+    ) : null;
   return (
     <div
       className={`app ${focus ? "focus-mode" : ""}`}
@@ -1289,7 +1342,7 @@ export default function App() {
             <button
               className="button secondary"
               onClick={() => {
-                setStitchLibrary(false);
+                setStudioScreen("masa");
                 setTodayOpen((v) => !v);
               }}
             >
@@ -1344,41 +1397,101 @@ export default function App() {
           )}
         </div>
       </header>
-      <button className="stitch-launch" onClick={() => setStitchOpen(true)}>
-        Stüdyo tasarımı
-      </button>
-      {stitchOpen && (
-        <StitchStudio
-          onClose={() => setStitchOpen(false)}
-          onAction={(action) => {
-            setStitchOpen(false);
-            switch (action) {
-              case "workspace":
-                setTodayOpen(false);
-                break;
-              case "library":
-                setStitchLibrary(true);
+      {!doc || !pdf || todayOpen ? (
+        <StitchWorkspace
+          screen={studioScreen}
+          navigate={setStudioScreen}
+          library={library}
+          cards={desk.cards}
+          learning={learning}
+          notify={notify}
+          answer={desk.answer}
+          nextQuestion={() => desk.next()}
+          question={desk.activeQuestion ?? undefined}
+          quickNote={desk.quickNote?.body || ""}
+          saveQuickNote={desk.writeQuickNote}
+          paperDark={appearance.paper === "night"}
+          flipPaper={() =>
+            setAppearance((old) => ({
+              ...old,
+              paper: old.paper === "night" ? "original" : "night",
+            }))
+          }
+          penSize={penSize}
+          changePen={setPenSize}
+          addCard={(body) =>
+            desk.makeCard(
+              { title: body.split("\n")[0].slice(0, 90), body, tags: "tekrar" },
+              false,
+            )
+          }
+          open={(id) =>
+            void openSource(id).then((ok) => {
+              if (ok) {
+                setStudioScreen("pdf");
                 setTodayOpen(true);
-                break;
-              case "plan":
-                setLearningOpen(true);
-                break;
-              case "settings":
-                setComfortOpen(true);
-                break;
+              }
+            })
+          }
+          pdfName={doc?.name}
+          pdfPage={state.page}
+          pdfCount={state.pageCount}
+          changePage={go}
+          pdfBoard={renderPdfBoard(650)}
+          pdfTool={(value) => {
+            if (value === "formula") desk.setFormula("math");
+            else if (value === "ruler") setTool("line");
+            else if (value === "shape") setTool("triangle");
+            else if (["select", "pen", "highlighter", "eraser"].includes(value))
+              setTool(value as Tool);
+          }}
+          pdfUndo={undo}
+          pdfRedo={redo}
+          openNote={(card) => {
+            if (card.docId) void desk.jumpCard(card);
+            else {
+              desk.setNoteId(card.id);
+              desk.setTab("notes");
+              desk.setOpen(true);
+            }
+          }}
+          addTask={(title, tag) =>
+            desk.makeCard({ title, body: "- [ ] " + title, tags: tag }, false)
+          }
+          editNote={(id, body) => desk.patchCard(id, { body })}
+          importFile={(file) =>
+            void ingestFile(file).then(() => setTodayOpen(false))
+          }
+          action={(action) => {
+            switch (action) {
               case "import":
-                void importPdf();
+                void importPdf().then(() => {
+                  if (current.current.pdf) {
+                    setStudioScreen("pdf");
+                    setTodayOpen(true);
+                  }
+                });
+                break;
+              case "resume":
+                if (pdf) setTodayOpen(false);
+                else if (library[0]) void openSource(library[0].id);
+                else void importPdf();
                 break;
               case "export":
                 if (pdf) void exportPdf();
                 else notify("Önce PDF aç.");
                 break;
-              case "timer":
-                if (pdf) {
-                  setTodayOpen(false);
-                  setRight(true);
-                  setInspector("timer");
-                } else notify("Sayaç için önce bir PDF aç.");
+              case "plan":
+                setLearningOpen(true);
+                break;
+              case "review":
+                setReviewOpen(true);
+                break;
+              case "settings":
+                setComfortOpen(true);
+                break;
+              case "formula":
+                desk.setFormula("math");
                 break;
               case "pages":
                 if (pdf) {
@@ -1387,42 +1500,15 @@ export default function App() {
                   desk.setOpen(true);
                 } else notify("Önce düzenlenecek PDF’yi aç.");
                 break;
-              case "formula":
-                desk.setFormula("math");
+              case "note":
+                desk.makeCard();
+                break;
+              case "demo":
+                void sample();
+                setTodayOpen(false);
                 break;
             }
           }}
-        />
-      )}
-      {!doc || !pdf || todayOpen ? (
-        <TodayWorkspace
-          key={stitchLibrary ? "library" : "desk"}
-          initialView={stitchLibrary ? "library" : "desk"}
-          l={learning}
-          cards={desk.cards}
-          library={library}
-          busy={busy}
-          onOpen={(id) => void openSource(id)}
-          onNote={(card) => {
-            desk.setNoteId(card.id);
-            desk.setTab("notes");
-            desk.setOpen(true);
-            if (!doc && card.docId) void openSource(card.docId);
-          }}
-          onAnchor={(card) => void desk.jumpCard(card)}
-          onImport={async () => {
-            await importPdf();
-            setTodayOpen(false);
-          }}
-          onRestore={async () => {
-            await restore();
-            setTodayOpen(false);
-          }}
-          onDemo={() => void sample()}
-          onPack={(file) => void sample(file)}
-          onPlan={() => setLearningOpen(true)}
-          onReview={() => setReviewOpen(true)}
-          onTask={(id) => void startTodayTask(id)}
         />
       ) : (
         <>
@@ -1749,58 +1835,7 @@ export default function App() {
                 <span>{doc.name.replace(/\.pdf$/i, "")}</span>
                 <span>SAYFA {String(state.page).padStart(2, "0")}</span>
               </div>
-              <PageCanvas
-                key={doc.id + ":" + state.page}
-                pdf={pdf}
-                page={state.page}
-                width={viewportWidth}
-                zoom={state.zoom}
-                marks={page.marks}
-                layer={state.markLayer}
-                isolateLayer={state.isolateLayer}
-                tool={tool}
-                color={actualColor}
-                size={actualSize}
-                opacity={tool === "highlighter" ? opacity : 1}
-                smoothing={smoothing}
-                pressure={pressure}
-                night={appearance.paper === "night"}
-                dash={desk.dash}
-                fill={desk.fill ? actualColor : undefined}
-                fillOpacity={0.18}
-                smart={desk.smart}
-                sourceRegion={
-                  desk.sourceRegion?.docId === doc.id &&
-                  desk.sourceRegion?.page === state.page
-                    ? desk.sourceRegion.region
-                    : undefined
-                }
-                onClearSource={desk.clearSourceRegion}
-                selected={desk.selected}
-                allSelected={pageSelected}
-                onSelect={(id) => {
-                  setAllPage(null);
-                  desk.setSelected(id);
-                }}
-                stamp={desk.pendingStamp}
-                onPlaced={() => {
-                  desk.setPendingStamp(null);
-                  setTool("select");
-                }}
-                onRegion={(box, kind) => {
-                  if (kind === "aiRegion") void captureTutor(box);
-                  else void desk.region(box, kind);
-                }}
-                questions={desk.pageQuestions}
-                activeQuestion={desk.study.active}
-                onQuestion={desk.focusQuestion}
-                onCommit={commit}
-                onInk={desk.onInk}
-                onInkStart={desk.onInkStart}
-                onAnswerInk={desk.answerInk}
-                onError={notify}
-                onSize={sizeCallback}
-              />
+              {renderPdfBoard(viewportWidth)}
               <div className="paper-caption">
                 {tool === "eraser"
                   ? "Bir çizgiye dokunarak tamamını sil."
