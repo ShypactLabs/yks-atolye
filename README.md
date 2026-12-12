@@ -12,6 +12,8 @@
 
 Defterde `- [ ] Tekrar çöz` gibi görevler **Not görevleri** bölümünde görünür. Görevi defterden tamamladığında Markdown metni de güncellenir. Görevin yanındaki başlık ilgili notu açar.
 
+![Yeşil gece temasında PDF çalışma masası ve Markdown görevleri](docs/assets/pdf-not-gorev.png)
+
 ## PDF’ten deftere
 
 | Belge asistanı                                                                                                                                                                  | Anlamla arama                                                                                                                                          |
