@@ -62,6 +62,7 @@ type Args = {
   state: DocState;
   setState: Dispatch<SetStateAction<DocState>>;
   go: (page: number) => void;
+  showPdf: () => void;
   open: (id: string) => Promise<void>;
   notify: (text: string) => void;
   setTool: (tool: Tool) => void;
@@ -115,8 +116,8 @@ export function useStudyDesk(args: Args) {
     setVoiceSettings((s) => ({ ...s, ...patch }));
   const [inkCapture, setInkCapture] = useState<InkCapture | null>(null);
   const [liveMode, setLiveMode] = useState<"suggest" | "off">(() => {
-    const stored = localStorage.getItem("yks-live-math-v22");
-    return stored === "off" ? "off" : "suggest";
+    const stored = localStorage.getItem("yks-live-math-v37");
+    return stored === "suggest" ? "suggest" : "off";
   });
   const [readWords, setReadWords] = useState(
     () => localStorage.getItem("yks-ink-words") !== "off",
@@ -142,7 +143,7 @@ export function useStudyDesk(args: Args) {
     applyingInk = useRef(false),
     handwritingJob = useRef<string | null>(null);
   useEffect(() => {
-    localStorage.setItem("yks-live-math-v22", liveMode);
+    localStorage.setItem("yks-live-math-v37", liveMode);
   }, [liveMode]);
   useEffect(() => {
     localStorage.setItem("yks-ink-words", readWords ? "on" : "off");
@@ -176,10 +177,10 @@ export function useStudyDesk(args: Args) {
     [dash, setDash] = useState<Mark["dash"]>("solid"),
     [fill, setFill] = useState(false),
     [smart, setSmart] = useState(
-      () => localStorage.getItem("yks-live-geometry") !== "off",
+      () => localStorage.getItem("yks-live-geometry-v37") === "on",
     );
   useEffect(() => {
-    localStorage.setItem("yks-live-geometry", smart ? "on" : "off");
+    localStorage.setItem("yks-live-geometry-v37", smart ? "on" : "off");
   }, [smart]);
   const [cards, setCards] = useState<NoteCard[]>([]),
     [notesReady, setNotesReady] = useState(false),
@@ -316,6 +317,10 @@ export function useStudyDesk(args: Args) {
   };
   const patchCard = (id: string, patch: Partial<NoteCard>) =>
     setCards((old) => old.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  const [sourceRegion, setSourceRegion] = useState<Pick<
+    NoteCard,
+    "docId" | "page" | "region"
+  > | null>(null);
   const focusToken = useRef(0);
   const focusQuestion = async (q: Question) => {
     const a = latest.current;
@@ -751,7 +756,15 @@ export function useStudyDesk(args: Args) {
           box,
           a.state.pages[a.state.page]?.marks || [],
         );
-      makeCard({ title: `Kesit · Sayfa ${a.state.page}`, image, tags: "soru" });
+      makeCard({
+        title: `Kesit · Sayfa ${a.state.page}`,
+        image,
+        tags: "kesit",
+        docId: a.doc.id,
+        docName: a.doc.name,
+        page: a.state.page,
+        region: box,
+      });
       a.setTool("pen");
     } catch (e) {
       a.notify((e as Error).message);
@@ -790,6 +803,7 @@ export function useStudyDesk(args: Args) {
           image,
           question: q.id,
           page: q.page,
+          region: { x: q.x, y: q.y, width: q.width, height: q.height },
           tags: asReview ? "yanlış, tekrar" : "tekrar",
         },
         !asReview,
@@ -1537,6 +1551,7 @@ export function useStudyDesk(args: Args) {
   };
   const jumpCard = async (card: NoteCard) => {
     if (!card.docId) return;
+    args.showPdf();
     setOpen(false);
     if (latest.current.doc?.id !== card.docId) {
       await args.open(card.docId);
@@ -1544,6 +1559,13 @@ export function useStudyDesk(args: Args) {
       if (latest.current.doc?.id !== card.docId) return;
     }
     args.go(card.page || 1);
+    const question = latest.current.state.study?.questions.find(
+      (item) => item.id === card.question && item.page === card.page,
+    );
+    const region = card.region ?? question;
+    setSourceRegion(
+      region ? { docId: card.docId, page: card.page || 1, region } : null,
+    );
   };
   const backupNotes = async (passphrase?: string) => {
     try {
@@ -1822,6 +1844,8 @@ export function useStudyDesk(args: Args) {
     stopVoice,
     command,
     jumpCard,
+    sourceRegion,
+    clearSourceRegion: () => setSourceRegion(null),
     backupNotes,
     restoreNotes,
     flush,

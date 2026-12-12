@@ -6,9 +6,19 @@
 
 ![YKS Atölye’de PDF çalışma masası ve kaynak gösteren yerel belge asistanı](docs/assets/github-onizleme.png)
 
+## Çalışma masası ve bağlı kesitler
+
+Sol menüden çalışma masasına, PDF kütüphanesine ve defterlere geç. Çalışma masası gün planını, tekrar kuyruğunu, son PDF’leri ve not görevlerini gösterir.
+
+![Çalışma masasında sol menü, kaynaklar ve bağlı görevler](docs/assets/calisma-masasi-37.png)
+
+**Kes** aracıyla aldığın yeni PDF kesitleri sayfa içindeki konumu saklar. Kesit görseline veya o nottaki açık göreve tıkla. PDF ilgili konuma kayar ve kesit çerçevelenir.
+
+![Not bağlantısıyla açılan PDF kesitinin çerçevesi](docs/assets/pdf-kesit-baglantisi.png)
+
 ## Kalem ve çalışma masası
 
-Çizgi ve belirgin geometrik şekiller için **Şekil yardımı** kullanılabilir. El yazısı önerisi üst çubukta görünür. **Yazımı yumuşat** kendi çizgini kullanır. **Metne dönüştür** ve **Formüle dönüştür** seçtiğin okumayı sayfaya yerleştirir. Bu işlemleri Ctrl+Z ile geri alabilirsin.
+Kalem varsayılan olarak serbest çizim yapar. Şekil yardımı, yumuşatma ve el yazısı önerileri isteğe bağlıdır. El yazısı önerisi üst çubukta görünür. **Yazımı yumuşat** kendi çizgini kullanır. **Metne dönüştür** ve **Formüle dönüştür** seçtiğin okumayı sayfaya yerleştirir. Bu işlemleri Ctrl+Z ile geri alabilirsin.
 
 Defterde `- [ ] Tekrar çöz` gibi görevler **Not görevleri** bölümünde görünür. Görevi defterden tamamladığında Markdown metni de güncellenir. Görevin yanındaki başlık ilgili notu açar.
 

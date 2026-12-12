@@ -148,7 +148,7 @@ export default function App() {
     [penSize, setPenSize] = useState(2.4),
     [highlightSize, setHighlightSize] = useState(18),
     [opacity, setOpacity] = useState(0.35),
-    [smoothing, setSmoothing] = useState(0.5),
+    [smoothing, setSmoothing] = useState(0),
     [pressure, setPressure] = useState(false);
   const [left, setLeft] = useState(true),
     [right, setRight] = useState(false),
@@ -959,6 +959,7 @@ export default function App() {
   const actualSize = tool === "highlighter" ? highlightSize : penSize;
   const sizeCallback = useCallback((s: [number, number]) => setPageSize(s), []);
   const desk = useStudyDesk({
+    showPdf: () => setTodayOpen(false),
     pdf,
     doc,
     state,
@@ -1344,6 +1345,13 @@ export default function App() {
           library={library}
           busy={busy}
           onOpen={(id) => void openSource(id)}
+          onNote={(card) => {
+            desk.setNoteId(card.id);
+            desk.setTab("notes");
+            desk.setOpen(true);
+            if (!doc && card.docId) void openSource(card.docId);
+          }}
+          onAnchor={(card) => void desk.jumpCard(card)}
           onImport={async () => {
             await importPdf();
             setTodayOpen(false);
@@ -1703,6 +1711,13 @@ export default function App() {
                 fill={desk.fill ? actualColor : undefined}
                 fillOpacity={0.18}
                 smart={desk.smart}
+                sourceRegion={
+                  desk.sourceRegion?.docId === doc.id &&
+                  desk.sourceRegion?.page === state.page
+                    ? desk.sourceRegion.region
+                    : undefined
+                }
+                onClearSource={desk.clearSourceRegion}
                 selected={desk.selected}
                 allSelected={pageSelected}
                 onSelect={(id) => {

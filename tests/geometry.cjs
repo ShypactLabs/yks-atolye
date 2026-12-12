@@ -22,6 +22,10 @@ const results = join(root, "test-results");
       };
     });
     const page = await app.firstWindow();
+    await page.evaluate(() =>
+      localStorage.setItem("yks-live-geometry-v37", "on"),
+    );
+    await page.reload();
     await page.getByRole("button", { name: "Özgün örnek PDF’yi aç" }).click();
     const canvas = page.getByLabel("Çizim alanı");
     await expect(canvas).toBeVisible();

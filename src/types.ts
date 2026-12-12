@@ -110,7 +110,9 @@ type MarkdownSync = {
   imports: MarkdownNote[];
   conflicts: number;
 };
+export type PdfRegion = { x: number; y: number; width: number; height: number };
 export type NoteCard = {
+  region?: PdfRegion;
   markdown?: MarkdownLink;
   id: string;
   title: string;

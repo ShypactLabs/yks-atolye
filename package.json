@@ -1,6 +1,6 @@
 {
   "name": "yks-atolye",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "description": "Fare ile hassas PDF çalışma masası",
   "main": "electron/main.cjs",
   "author": {
@@ -24,7 +24,8 @@
     "test:learning": "node tests/learning.cjs",
     "test:community": "node tests/community.cjs",
     "test:geometry": "node tests/geometry.cjs",
-    "test:local": "node tests/local-workflow.cjs"
+    "test:local": "node tests/local-workflow.cjs",
+    "test:anchors": "node tests/anchors.cjs"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
@@ -70,7 +71,7 @@
     "appId": "local.yks.atolye",
     "productName": "YKS Atölye",
     "directories": {
-      "output": "release/yks-3.6.0",
+      "output": "release/yks-3.7.0",
       "app": "build-app"
     },
     "files": [

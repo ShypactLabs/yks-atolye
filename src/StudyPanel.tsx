@@ -750,7 +750,13 @@ export default function StudyPanel({
                               />
                               {task[2]}
                             </label>
-                            <button onClick={() => d.setNoteId(card.id)}>
+                            <button
+                              onClick={() =>
+                                card.docId
+                                  ? void d.jumpCard(card)
+                                  : d.setNoteId(card.id)
+                              }
+                            >
                               {card.title}
                             </button>
                           </li>,
@@ -884,10 +890,23 @@ export default function StudyPanel({
                     />
                     {selectedCard.image && (
                       <>
-                        <img
-                          src={selectedCard.image}
-                          alt="Kaydedilen soru veya simge"
-                        />
+                        {selectedCard.docId ? (
+                          <button
+                            className="note-source-image"
+                            onClick={() => void d.jumpCard(selectedCard)}
+                            aria-label="PDF kesitini kaynağında aç"
+                          >
+                            <img
+                              src={selectedCard.image}
+                              alt="Kaydedilen PDF kesiti"
+                            />
+                          </button>
+                        ) : (
+                          <img
+                            src={selectedCard.image}
+                            alt="Kaydedilen görsel"
+                          />
+                        )}
                         <button
                           className="button secondary"
                           onClick={() =>

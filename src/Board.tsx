@@ -13,6 +13,8 @@ export type PendingStamp = {
 };
 type Box = { x: number; y: number; width: number; height: number };
 type Props = {
+  sourceRegion?: import("./types").PdfRegion;
+  onClearSource?: () => void;
   pdf: PDFDocumentProxy;
   page: number;
   zoom: number;
@@ -265,6 +267,18 @@ export default function Board(p: Props) {
     fill: p.fill,
     fillOpacity: p.fillOpacity,
   });
+  const sourceMarker = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!p.sourceRegion || rendering || !sourceMarker.current) return;
+    const frame = requestAnimationFrame(() =>
+      sourceMarker.current?.scrollIntoView({
+        block: "center",
+        inline: "center",
+        behavior: "instant",
+      }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [p.sourceRegion, rendering]);
   return (
     <div className="paper-wrap" style={{ width, height }}>
       <canvas
@@ -635,6 +649,24 @@ export default function Board(p: Props) {
           </button>
         </div>
       ))}
+      {p.sourceRegion && (
+        <button
+          type="button"
+          ref={sourceMarker}
+          className="pdf-region-anchor"
+          aria-label="Bağlı PDF kesiti · işareti kapat"
+          title="İşareti kapat"
+          onClick={p.onClearSource}
+          style={{
+            left: p.sourceRegion.x * scale,
+            top: p.sourceRegion.y * scale,
+            width: p.sourceRegion.width * scale,
+            height: p.sourceRegion.height * scale,
+          }}
+        >
+          <span>PDF kesiti ×</span>
+        </button>
+      )}
       {rendering && (
         <div className="rendering">
           <span className="spinner" /> Sayfa hazırlanıyor
