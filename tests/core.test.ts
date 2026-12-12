@@ -504,6 +504,20 @@ describe("Canlı çizim niyeti", () => {
     expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(0.001);
   });
 
+  it("yamuğu köşelerini koruyarak dörtgen olarak tanır", () => {
+    const points = stroke([
+      [40, 40],
+      [175, 40],
+      [135, 135],
+      [71, 135],
+      [40, 40],
+    ]);
+    const result = smartShape({ ...mark, points });
+    expect(result?.mark.tool).toBe("polygon");
+    expect(result?.mark.points).toHaveLength(4);
+    expect(result?.mark.originalPoints).toBe(points);
+  });
+
   it("üçgenin yönünü korur ve küçük harf halkasını geometrik şekle dönüştürmez", () => {
     const points = stroke([
       [30, 115],

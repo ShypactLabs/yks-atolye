@@ -1,23 +1,23 @@
 /* Shared tokens keep every panel readable in all three appearances. */
 :root {
-  background: #181b20;
-  color: #dce0e8;
+  background: #172019;
+  color: #e2ede2;
   color-scheme: dark;
   font-size: 14px;
 }
 .app {
-  --bg: #181b20;
-  --surface: #22262e;
-  --raised: #2a2f39;
-  --workspace: #14171c;
-  --text: #dce0e8;
-  --secondary: #b9c0cc;
-  --muted: #9aa5b5;
-  --line: #383e49;
-  --accent: #c0adf3;
-  --accent-soft: #353047;
-  --hover: #303642;
-  --primary: #6d56ad;
+  --bg: #172019;
+  --surface: #202a22;
+  --raised: #28362b;
+  --workspace: #111813;
+  --text: #e2ede2;
+  --secondary: #b7c9b9;
+  --muted: #a0b5a3;
+  --line: #394b3e;
+  --accent: #9ee8ab;
+  --accent-soft: #2b4633;
+  --hover: #304235;
+  --primary: #087438;
   --green: #9fcdb6;
   --note: #272921;
   --note-line: #484b39;
@@ -50,18 +50,18 @@
   --note-line: #504a39;
 }
 .app[data-theme="sand"] {
-  --bg: #e8e2d6;
-  --surface: #eee9df;
-  --raised: #f5f0e6;
-  --workspace: #d4cfc4;
+  --bg: #e6eee2;
+  --surface: #f0f5ec;
+  --raised: #f6fbf2;
+  --workspace: #e2ebdf;
   --text: #343a37;
   --secondary: #515951;
   --muted: #676e65;
-  --line: #c9c6b9;
-  --accent: #674991;
-  --accent-soft: #e0d6e9;
-  --hover: #ddd8ce;
-  --primary: #6d56ad;
+  --line: #becabc;
+  --accent: #00652c;
+  --accent-soft: #d5ead9;
+  --hover: #e0eddf;
+  --primary: #087438;
   --green: #34614d;
   --note: #f2ecdb;
   --note-line: #cfc4a5;
@@ -1173,4 +1173,30 @@ kbd {
     transition: none !important;
     animation-duration: 0.01ms !important;
   }
+}
+.note-task-list {
+  margin: 0.4rem 0;
+  padding: 0;
+  list-style: none;
+}
+.note-task-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.1rem;
+  border-bottom: 1px solid var(--line);
+}
+.note-task-list label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.note-task-list input {
+  margin-inline-end: 0.4rem;
+  accent-color: var(--primary);
+}
+.note-task-list button {
+  max-width: 45%;
+  overflow-wrap: anywhere;
+  color: var(--accent);
 }

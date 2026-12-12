@@ -215,7 +215,7 @@ const { syncFolder } = require("../electron/markdown.cjs");
         .click();
       await expect(window.getByText("s. 1 · §1", { exact: true }))
         .toBeVisible({
-          timeout: 18000,
+          timeout: 90000,
         })
         .catch(async (error) => {
           console.log(

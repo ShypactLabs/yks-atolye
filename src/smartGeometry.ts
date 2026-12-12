@@ -170,7 +170,7 @@ export function smartShape(
         corners.every(
           (p, i) =>
             Math.abs(cosine(corners[(i + 3) % 4], p, corners[(i + 1) % 4])) <
-            0.34,
+            0.22,
         )
       ) {
         const [a, b, c, d] = corners;
@@ -187,7 +187,7 @@ export function smartShape(
           let width = (edges[0] + edges[2]) / 2,
             height = (edges[1] + edges[3]) / 2;
           const square =
-            Math.min(width, height) / Math.max(width, height) > 0.85;
+            Math.min(width, height) / Math.max(width, height) > 0.93;
           if (square) width = height = (width + height) / 2;
           const cx = corners.reduce((sum, p) => sum + p[0], 0) / 4,
             cy = corners.reduce((sum, p) => sum + p[1], 0) / 4;

@@ -114,9 +114,9 @@ export function useStudyDesk(args: Args) {
   const patchVoice = (patch: Partial<VoiceSettings>) =>
     setVoiceSettings((s) => ({ ...s, ...patch }));
   const [inkCapture, setInkCapture] = useState<InkCapture | null>(null);
-  const [liveMode, setLiveMode] = useState<"suggest" | "apply" | "off">(() => {
+  const [liveMode, setLiveMode] = useState<"suggest" | "off">(() => {
     const stored = localStorage.getItem("yks-live-math-v22");
-    return stored === "suggest" || stored === "off" ? stored : "apply";
+    return stored === "off" ? "off" : "suggest";
   });
   const [readWords, setReadWords] = useState(
     () => localStorage.getItem("yks-ink-words") !== "off",
@@ -926,6 +926,31 @@ export function useStudyDesk(args: Args) {
         : "İfade formüle dönüştürüldü. Ctrl+Z ile el yazını geri alabilirsin.",
     );
   };
+  const smoothLive = () => {
+    if (!live) return;
+    const { capture } = live;
+    const a = latest.current;
+    const current = a.state.pages[capture.page]?.marks || [];
+    if (
+      a.doc?.id !== capture.docId ||
+      a.state.page !== capture.page ||
+      !capture.marks.every((mark) => current.includes(mark))
+    )
+      return;
+    const selection = new Set(capture.marks);
+    a.commit(
+      current.map((mark) =>
+        selection.has(mark)
+          ? {
+              ...mark,
+              smoothing: Math.min(0.75, Math.max(0.28, mark.smoothing + 0.15)),
+            }
+          : mark,
+      ),
+    );
+    clearLive();
+    a.notify("El yazısı yumuşatıldı. Ctrl+Z ile geri alabilirsin.");
+  };
   const applyLive = async (candidate = live) => {
     if (!candidate || applyingInk.current) return;
     applyingInk.current = true;
@@ -977,7 +1002,16 @@ export function useStudyDesk(args: Args) {
         current.includes(m) && (m.layer || "first") === (mark.layer || "first"),
     );
     const b = bounds(mark);
+    const start = mark.points[0],
+      last = mark.points.at(-1);
+    const closedOutline =
+      start &&
+      last &&
+      Math.min(b.width, b.height) >= 32 &&
+      Math.hypot(start[0] - last[0], start[1] - last[1]) <
+        Math.hypot(b.width, b.height) * 0.2;
     if (
+      closedOutline ||
       b.width > a.viewportWidth * 1.05 ||
       (b.width > 100 &&
         b.width > Math.max(1, b.height) * 8 &&
@@ -1077,7 +1111,6 @@ export function useStudyDesk(args: Args) {
             text: true,
           };
           setLive(suggestion);
-          if (liveMode === "apply" && word.exact) await applyLive(suggestion);
           return;
         }
         // Do not render failed word guesses as a formula.
@@ -1197,7 +1230,6 @@ export function useStudyDesk(args: Args) {
           uncertain: !automatic,
         };
         setLive(suggestion);
-        if (liveMode === "apply" && automatic) await applyLive(suggestion);
       } catch {
       } finally {
         if (epoch === liveEpoch.current) setLiveReading(false);
@@ -1694,6 +1726,7 @@ export function useStudyDesk(args: Args) {
     onInkStart,
     onInk,
     applyLive,
+    smoothLive,
     clearLive,
     answerInk,
     voiceSettings,

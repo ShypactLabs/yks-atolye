@@ -723,6 +723,43 @@ export default function StudyPanel({
                   </button>
                 </div>
                 <details className="studio-hint">
+                  <summary>Not görevleri</summary>
+                  <ul className="note-task-list">
+                    {d.cards.flatMap((card) =>
+                      card.body.split("\n").flatMap((line, index) => {
+                        const task = line.match(
+                          /^\s*(?:[-*]\s+)?\[([ xX])\]\s+(.+)$/,
+                        );
+                        if (!task) return [];
+                        return [
+                          <li key={card.id + ":" + index}>
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={task[1] !== " "}
+                                onChange={(event) => {
+                                  const lines = card.body.split("\n");
+                                  lines[index] = line.replace(
+                                    /\[[ xX]\]/,
+                                    event.target.checked ? "[x]" : "[ ]",
+                                  );
+                                  d.patchCard(card.id, {
+                                    body: lines.join("\n"),
+                                  });
+                                }}
+                              />
+                              {task[2]}
+                            </label>
+                            <button onClick={() => d.setNoteId(card.id)}>
+                              {card.title}
+                            </button>
+                          </li>,
+                        ];
+                      }),
+                    )}
+                  </ul>
+                </details>
+                <details className="studio-hint">
                   <summary>Yerel dosyalar</summary>
                   <div className="notebook-actions local-note-tools">
                     <AudioNote onNote={d.makeCard} />
@@ -2031,12 +2068,9 @@ export function QuickStudy({
         aria-label="Canlı formül modu"
         title="PDF üzerindeki el yazısı"
         value={d.liveMode}
-        onChange={(e) =>
-          d.setLiveMode(e.target.value as "suggest" | "apply" | "off")
-        }
+        onChange={(e) => d.setLiveMode(e.target.value as "suggest" | "off")}
       >
-        <option value="suggest">Formül öner</option>
-        <option value="apply">Formülü otomatik düzelt</option>
+        <option value="suggest">El yazısını dönüştürmeden sor</option>
         <option value="off">Canlı formül kapalı</option>
       </select>
       <button aria-pressed={noteOpen} onClick={() => setNoteOpen(!noteOpen)}>
@@ -2115,8 +2149,11 @@ export function QuickStudy({
               ))}
             </select>
           )}
-          <button className="quick-apply" onClick={() => void d.applyLive()}>
-            Uygula
+          <button className="quick-apply" onClick={d.smoothLive}>
+            Yazımı yumuşat
+          </button>
+          <button onClick={() => void d.applyLive()}>
+            {d.live.text ? "Metne dönüştür" : "Formüle dönüştür"}
           </button>
           {!d.live.text && <button onClick={d.editLive}>Düzelt</button>}
           <button aria-label="Öneriyi kapat" onClick={d.clearLive}>
