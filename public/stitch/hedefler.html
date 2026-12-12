@@ -1,0 +1,193 @@
+<!DOCTYPE html><html lang="tr" class="dark"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self';">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YKS-Atölye — Günlük Hedefler ve Çalışma Planı (Gece Modu)</title>
+
+
+  <link href="c8158066376625c340.css" rel="stylesheet">
+  <link href="92b7bd48bb54cf8083.css" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes pageEnter {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .animate-enter { animation: pageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .card-elevated-dark { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32); }
+  </style>
+<link rel="stylesheet" href="hedefler.css"></head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container">
+  <div class="min-h-[1024px] flex flex-col bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Windows Native Titlebar (Dark Mode) -->
+    <header class="h-10 px-gutter-md bg-dark-surface-container-low border-b border-dark-outline-variant/60 flex items-center justify-between select-none">
+      <div class="flex items-center gap-gutter-sm">
+        <img alt="YKS-Atölye simgesi" class="w-5 h-5 rounded-sm object-cover" src="simge.jpg">
+        <span class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">YKS-Atölye</span>
+        <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">· Günlük Hedefler &amp; To-Do</span>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-dark-surface-container text-dark-on-surface-variant font-mono text-mono-sm" data-design-text-token="mono-sm">
+          Açık Kaynak v2.4
+        </span>
+        <div class="flex items-center gap-1 ml-2" aria-hidden="true">
+          <span class="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-dark-surface-container text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md">remove</span>
+          </span>
+          <span class="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-dark-surface-container text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md">check_box_outline_blank</span>
+          </span>
+          <span class="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-dark-error-container hover:text-dark-on-error-container text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- App Shell -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-[240px_1fr]">
+
+      <!-- Left Navigation Rail -->
+      <aside class="bg-dark-surface-container-low border-b lg:border-b-0 lg:border-r border-dark-outline-variant/60 p-gutter-md flex flex-col justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-lg">
+          <div class="flex items-center gap-3 px-2 py-1">
+            <img alt="YKS-Atölye" class="w-9 h-9 rounded object-cover shadow-sm" src="simge.jpg">
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">atölye</span>
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">PDF &amp; Not Stüdyosu</span>
+            </div>
+          </div>
+
+          <a href="#" data-component-id="button-with-icon-dark" data-component-type="button" data-component-variant="with-icon-dark" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg transition-transform duration-state-change hover:opacity-90 active:scale-[0.98]">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">PDF aç</span>
+          </a>
+
+          <nav aria-label="Ana menü" class="flex flex-col gap-gutter-xs">
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">today</span>
+              <span data-design-text-token="label-lg">Bugün</span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">timer</span>
+              <span data-design-text-token="label-lg">Soru &amp; Pomodoro</span>
+            </a>
+            <a href="#" aria-current="page" class="flex items-center justify-between px-3 py-2.5 rounded bg-dark-surface-container card-elevated-dark text-dark-primary font-label text-label-lg">
+              <span class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">emoji_events</span>
+                <span data-design-text-token="label-lg">Günlük Hedefler</span>
+              </span>
+              <span class="w-2 h-2 rounded-full bg-dark-primary" aria-hidden="true"></span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">folder_open</span>
+              <span data-design-text-token="label-lg">Kaynaklar</span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+              <span data-design-text-token="label-lg">Ayarlar</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs pt-gutter-md border-t border-dark-outline-variant/60">
+          <div class="px-3 py-2 rounded bg-dark-surface-container flex items-center justify-between">
+            <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Görünüm</span>
+            <span class="inline-flex items-center gap-1 font-label text-label-sm text-dark-secondary" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">dark_mode</span>
+              Gece Modu
+            </span>
+          </div>
+          <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-dark-on-surface-variant font-body text-body-sm hover:bg-dark-surface-container hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">functions</span>
+            <span data-design-text-token="body-sm">Matematik Atlası</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main Daily Goals & To-Do Planner (Dark Mode) -->
+      <main class="animate-enter p-gutter-lg lg:p-gutter-xl max-w-5xl w-full mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Header -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h1 class="font-headline text-display-lg text-dark-on-surface" data-design-text-token="display-lg">Günlük Hedefler &amp; Plan</h1>
+            <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">PDF okuma hedeflerini ve günlük çalışma görevlerini tek listede takip et.</p>
+          </div>
+          <span data-component-id="badge-status-dark" data-component-type="badge" data-component-variant="status-dark" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-dark-surface-container text-dark-primary font-label text-label-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-dark-primary" aria-hidden="true"></span>
+            <span id="goal-summary" data-design-text-token="label-sm">2 / 4 Görev Tamamlandı</span>
+          </span>
+        </div>
+
+        <!-- Progress Overview Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <div class="p-gutter-md rounded-xl bg-dark-surface-container-low border border-dark-outline-variant/60 card-elevated-dark flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-dark-on-surface-variant">PDF Sayfa Hedefi</span>
+              <span class="material-symbols-outlined text-title-md text-dark-primary" aria-hidden="true">menu_book</span>
+            </div>
+            <div class="font-headline text-headline-lg text-dark-on-surface">38 / 50 Sayfa</div>
+            <div class="h-2 rounded-full bg-dark-surface-container overflow-hidden">
+              <div class="h-full w-3/4 rounded-full bg-dark-primary"></div>
+            </div>
+          </div>
+
+          <div class="p-gutter-md rounded-xl bg-dark-surface-container-low border border-dark-outline-variant/60 card-elevated-dark flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-dark-on-surface-variant">Soru Çözümü</span>
+              <span class="material-symbols-outlined text-title-md text-dark-secondary" aria-hidden="true">task_alt</span>
+            </div>
+            <div class="font-headline text-headline-lg text-dark-on-surface">64 / 80 Soru</div>
+            <div class="h-2 rounded-full bg-dark-surface-container overflow-hidden">
+              <div class="h-full w-4/5 rounded-full bg-dark-secondary"></div>
+            </div>
+          </div>
+
+          <div class="p-gutter-md rounded-xl bg-dark-surface-container-low border border-dark-outline-variant/60 card-elevated-dark flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-dark-on-surface-variant">Odak Süresi</span>
+              <span class="material-symbols-outlined text-title-md text-dark-tertiary" aria-hidden="true">local_fire_department</span>
+            </div>
+            <div class="font-headline text-headline-lg text-dark-on-surface">125 / 150 dk</div>
+            <div class="h-2 rounded-full bg-dark-surface-container overflow-hidden">
+              <div class="h-full w-5/6 rounded-full bg-dark-tertiary"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Add Task Bar -->
+        <form id="add-task-form" class="bg-dark-surface-container-low border border-dark-outline-variant/60 rounded-xl p-gutter-md flex flex-wrap gap-gutter-sm items-center">
+          <input id="new-task-input" type="text" placeholder="Yeni çalışma görevi, PDF sayfası veya not hedefi ekle..." class="flex-1 min-w-[220px] rounded bg-dark-surface-container border border-dark-outline-variant/60 px-3 py-2 font-body text-body-sm text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-1 focus:ring-dark-primary">
+          <select id="new-task-tag" class="rounded bg-dark-surface-container border border-dark-outline-variant/60 px-3 py-2 font-label text-label-sm text-dark-on-surface focus:border-dark-primary focus:ring-1 focus:ring-dark-primary">
+            <option value="PDF Okuma">PDF Okuma</option>
+            <option value="Not Defteri">Not Defteri</option>
+            <option value="PDF Düzenle">PDF Düzenle</option>
+            <option value="Genel">Genel</option>
+          </select>
+          <button data-component-id="button-primary-dark" data-component-type="button" data-component-variant="primary-dark" type="submit" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:opacity-90 active:scale-[0.98] transition-transform">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_task</span>
+            <span data-design-text-token="label-lg">Görev Ekle</span>
+          </button>
+        </form>
+
+        <!-- To-Do Filter Pills -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-filter="all" class="todo-filter px-3 py-1 rounded-full bg-dark-primary text-dark-on-primary font-label text-label-sm">Tümü</button>
+          <button type="button" data-filter="open" class="todo-filter px-3 py-1 rounded-full bg-dark-surface-container border border-dark-outline-variant/60 text-dark-on-surface-variant font-label text-label-sm">Yapılacaklar</button>
+          <button type="button" data-filter="done" class="todo-filter px-3 py-1 rounded-full bg-dark-surface-container border border-dark-outline-variant/60 text-dark-on-surface-variant font-label text-label-sm">Tamamlananlar</button>
+        </div>
+
+        <!-- Interactive Task List -->
+        <section id="task-list" aria-label="Günlük görev listesi" class="flex flex-col gap-gutter-sm">
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+
+
+
+</body></html>

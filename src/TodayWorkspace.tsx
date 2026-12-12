@@ -19,6 +19,7 @@ type Props = {
   cards: NoteCard[];
   library: Meta[];
   busy: boolean;
+  initialView?: "desk" | "library" | "notes";
   onOpen: (id: string) => void;
   onNote: (card: NoteCard) => void;
   onAnchor: (card: NoteCard) => void;
@@ -33,7 +34,9 @@ type Props = {
 export default function TodayWorkspace(p: Props) {
   const packInput = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<"desk" | "library" | "notes">("desk");
+  const [view, setView] = useState<"desk" | "library" | "notes">(
+    p.initialView ?? "desk",
+  );
   const views = [
     ["desk", "Çalışma masası"],
     ["library", "PDF kütüphanesi"],

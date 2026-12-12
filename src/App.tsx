@@ -56,6 +56,7 @@ import { displayColor } from "./drawing";
 import { useStudyDesk } from "./useStudyDesk";
 import StudyPanel, { StudyBar, QuickStudy } from "./StudyPanel";
 import TodayWorkspace from "./TodayWorkspace";
+import StitchStudio from "./StitchStudio";
 import TutorPanel, { type TutorSelection } from "./TutorPanel";
 import { renderTutorArea, type TutorArea } from "./tutorCrop";
 import ReviewRun from "./ReviewRun";
@@ -133,6 +134,8 @@ function Button({
 export default function App() {
   const [appearance, setAppearance] = useAppearance();
   const [comfortOpen, setComfortOpen] = useState(false);
+  const [stitchOpen, setStitchOpen] = useState(false);
+  const [stitchLibrary, setStitchLibrary] = useState(false);
   const [inspector, setInspector] = useState<"pen" | "notes" | "timer">("pen");
   const [library, setLibrary] = useState<Meta[]>([]),
     [doc, setDoc] = useState<Meta | null>(null),
@@ -1285,7 +1288,10 @@ export default function App() {
           {doc && (
             <button
               className="button secondary"
-              onClick={() => setTodayOpen((v) => !v)}
+              onClick={() => {
+                setStitchLibrary(false);
+                setTodayOpen((v) => !v);
+              }}
             >
               {todayOpen ? "PDF’ye dön" : "Bugün"}
             </button>
@@ -1338,8 +1344,60 @@ export default function App() {
           )}
         </div>
       </header>
+      <button className="stitch-launch" onClick={() => setStitchOpen(true)}>
+        Stüdyo tasarımı
+      </button>
+      {stitchOpen && (
+        <StitchStudio
+          onClose={() => setStitchOpen(false)}
+          onAction={(action) => {
+            setStitchOpen(false);
+            switch (action) {
+              case "workspace":
+                setTodayOpen(false);
+                break;
+              case "library":
+                setStitchLibrary(true);
+                setTodayOpen(true);
+                break;
+              case "plan":
+                setLearningOpen(true);
+                break;
+              case "settings":
+                setComfortOpen(true);
+                break;
+              case "import":
+                void importPdf();
+                break;
+              case "export":
+                if (pdf) void exportPdf();
+                else notify("Önce PDF aç.");
+                break;
+              case "timer":
+                if (pdf) {
+                  setTodayOpen(false);
+                  setRight(true);
+                  setInspector("timer");
+                } else notify("Sayaç için önce bir PDF aç.");
+                break;
+              case "pages":
+                if (pdf) {
+                  setTodayOpen(false);
+                  desk.setTab("tools");
+                  desk.setOpen(true);
+                } else notify("Önce düzenlenecek PDF’yi aç.");
+                break;
+              case "formula":
+                desk.setFormula("math");
+                break;
+            }
+          }}
+        />
+      )}
       {!doc || !pdf || todayOpen ? (
         <TodayWorkspace
+          key={stitchLibrary ? "library" : "desk"}
+          initialView={stitchLibrary ? "library" : "desk"}
           l={learning}
           cards={desk.cards}
           library={library}

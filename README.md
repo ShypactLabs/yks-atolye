@@ -6,6 +6,10 @@
 
 ![YKS Atölye’de PDF çalışma masası ve kaynak gösteren yerel belge asistanı](docs/assets/github-onizleme.png)
 
+![YKS Atölye stüdyo bannerı](public/stitch/banner.jpg)
+
+**Stüdyo tasarımı** ile verilen Stitch yerleşimlerinin onunu uygulamada çevrimdışı açabilirsin. Ekranların üstündeki düğme ilgili çalışma aracına götürür. Taslakların örnek verileri ve kendi gösterim betikleri çalışma veritabanıyla birleştirilmemiştir. Haricî adresi yanıt vermeyen kapaklar yerel simge veya metin yer tutucuyla gösterilir.
+
 ## Çalışma masası ve bağlı kesitler
 
 Sol menüden çalışma masasına, PDF kütüphanesine ve defterlere geç. Çalışma masası gün planını, tekrar kuyruğunu, son PDF’leri ve not görevlerini gösterir.

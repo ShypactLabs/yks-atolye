@@ -1,0 +1,91 @@
+<!DOCTYPE html><html lang="tr" class="dark"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self';">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YKS-Atölye — Windows Açılış Kutucuğu (Splash)</title>
+
+
+  <link href="c8158066376625c340.css" rel="stylesheet">
+  <link href="92b7bd48bb54cf8083.css" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes splashPop {
+      from { opacity: 0; transform: scale(0.96) translate3d(0, 10px, 0); }
+      to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+    }
+    @keyframes loadSweep {
+      0% { transform: scaleX(0.18); }
+      50% { transform: scaleX(0.68); }
+      100% { transform: scaleX(0.92); }
+    }
+    .animate-splash { animation: splashPop 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .animate-load { transform-origin: left center; animation: loadSweep 3200ms cubic-bezier(0.22, 1, 0.36, 1) infinite alternate; }
+    .splash-shadow { box-shadow: 0 32px 72px rgba(0, 0, 0, 0.55); }
+  </style>
+<link rel="stylesheet" href="acilis.css"></head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <main class="min-h-[1024px] flex items-center justify-center p-gutter-lg bg-dark-surface-container-lowest" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Windows Desktop Splash Box (Photoshop / Android Studio / Riot Style) -->
+    <section aria-label="Uygulama açılış ekranı" class="animate-splash w-full max-w-2xl rounded-xl overflow-hidden bg-dark-surface-container-low border border-dark-outline-variant/60 splash-shadow flex flex-col">
+
+      <!-- Top Atmospheric Editorial Banner -->
+      <div class="relative h-80 w-full overflow-hidden bg-dark-surface-container-lowest">
+        <img alt="YKS-Atölye PDF ve Not Stüdyosu açılış görseli" class="w-full h-full object-cover" src="banner.jpg">
+        <div class="absolute inset-0 bg-gradient-to-t from-dark-surface-container-low via-dark-surface-container-low/30 to-transparent"></div>
+
+        <!-- Top Right Version & Build Pill -->
+        <div class="absolute top-gutter-md right-gutter-md flex items-center gap-2">
+          <span class="px-2.5 py-1 rounded-full bg-dark-surface-container/90 border border-dark-outline-variant/60 font-mono text-mono-sm text-dark-on-surface" data-design-text-token="mono-sm">
+            Windows x64 · v2.4
+          </span>
+        </div>
+
+        <!-- Bottom Left Brand Identity -->
+        <div class="absolute bottom-gutter-md left-gutter-lg right-gutter-lg flex items-end justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <img alt="YKS-Atölye simgesi" class="w-16 h-16 rounded-lg object-cover border border-dark-outline-variant/60 shadow-lg" src="simge.jpg">
+            <div class="flex flex-col gap-0.5">
+              <div class="flex items-center gap-2">
+                <h1 class="font-headline text-display-lg text-dark-on-surface" data-design-text-token="display-lg">YKS-Atölye</h1>
+                <span class="px-2 py-0.5 rounded-full bg-dark-surface-container/95 border border-dark-primary/40 text-dark-primary font-label text-label-sm" data-design-text-token="label-sm">Açık Kaynak</span>
+              </div>
+              <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">
+                PDF Çalışma ve Temiz Kâğıt Not Stüdyosu
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Loading Status Bar -->
+      <div class="p-gutter-lg bg-dark-surface-container-low flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-dark-primary text-title-md" aria-hidden="true">auto_stories</span>
+            <span id="splash-status" class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">
+              PDF motoru ve yerel not defterleri hazırlanıyor...
+            </span>
+          </div>
+          <span id="splash-percent" class="font-mono text-mono-sm text-dark-primary tabular-nums" data-design-text-token="mono-sm">%74</span>
+        </div>
+
+        <!-- Animated Progress Track -->
+        <div class="w-full h-1.5 rounded-full bg-dark-surface-container-high overflow-hidden">
+          <div class="h-full w-full rounded-full bg-dark-primary animate-load"></div>
+        </div>
+
+        <!-- Footer Attribution -->
+        <div class="flex items-center justify-between pt-1 text-dark-on-surface-variant">
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Çevrimdışı yerel çalışma alanı · GPU hızlandırmalı çizim</span>
+          <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">MIT Lisansı</span>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+
+
+
+</body></html>

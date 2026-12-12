@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="tr" class="dark"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self';">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YKS-Atölye — Uygulama Ayarları (Gece Modu)</title>
+
+
+  <link href="c8158066376625c340.css" rel="stylesheet">
+  <link href="92b7bd48bb54cf8083.css" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes pageEnter {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .animate-enter { animation: pageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .card-elevated-dark { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32); }
+  </style>
+<link rel="stylesheet" href="ayarlar.css"></head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container">
+  <div class="min-h-[1024px] flex flex-col bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Windows Native Titlebar (Dark Mode) -->
+    <header class="h-10 px-gutter-md bg-dark-surface-container-low border-b border-dark-outline-variant/60 flex items-center justify-between select-none">
+      <div class="flex items-center gap-gutter-sm">
+        <img alt="YKS-Atölye simgesi" class="w-5 h-5 rounded-sm object-cover" src="simge.jpg">
+        <span class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">YKS-Atölye</span>
+        <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">· Uygulama Ayarları</span>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-dark-surface-container text-dark-on-surface-variant font-mono text-mono-sm" data-design-text-token="mono-sm">
+          Açık Kaynak v2.4
+        </span>
+        <div class="flex items-center gap-1 ml-2" aria-hidden="true">
+          <span class="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-dark-surface-container text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md">remove</span>
+          </span>
+          <span class="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-dark-surface-container text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md">check_box_outline_blank</span>
+          </span>
+          <span class="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-dark-error-container hover:text-dark-on-error-container text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- App Shell -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-[240px_1fr]">
+
+      <!-- Left Navigation Rail -->
+      <aside class="bg-dark-surface-container-low border-b lg:border-b-0 lg:border-r border-dark-outline-variant/60 p-gutter-md flex flex-col justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-lg">
+          <div class="flex items-center gap-3 px-2 py-1">
+            <img alt="YKS-Atölye" class="w-9 h-9 rounded object-cover shadow-sm" src="simge.jpg">
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">atölye</span>
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">PDF &amp; Not Stüdyosu</span>
+            </div>
+          </div>
+
+          <a href="#" data-component-id="button-with-icon-dark" data-component-type="button" data-component-variant="with-icon-dark" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg transition-transform duration-state-change hover:opacity-90 active:scale-[0.98]">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">PDF aç</span>
+          </a>
+
+          <nav aria-label="Ana menü" class="flex flex-col gap-gutter-xs">
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">today</span>
+              <span data-design-text-token="label-lg">Bugün</span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">timer</span>
+              <span data-design-text-token="label-lg">Soru &amp; Pomodoro</span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">emoji_events</span>
+              <span data-design-text-token="label-lg">Günlük Hedefler</span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">folder_open</span>
+              <span data-design-text-token="label-lg">Kaynaklar</span>
+            </a>
+            <a href="#" aria-current="page" class="flex items-center justify-between px-3 py-2.5 rounded bg-dark-surface-container card-elevated-dark text-dark-primary font-label text-label-lg">
+              <span class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">settings</span>
+                <span data-design-text-token="label-lg">Ayarlar</span>
+              </span>
+              <span class="w-2 h-2 rounded-full bg-dark-primary" aria-hidden="true"></span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs pt-gutter-md border-t border-dark-outline-variant/60">
+          <div class="px-3 py-2 rounded bg-dark-surface-container flex items-center justify-between">
+            <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Görünüm</span>
+            <span class="inline-flex items-center gap-1 font-label text-label-sm text-dark-secondary" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">dark_mode</span>
+              Gece Modu
+            </span>
+          </div>
+          <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-dark-on-surface-variant font-body text-body-sm hover:bg-dark-surface-container hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">functions</span>
+            <span data-design-text-token="body-sm">Matematik Atlası</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main Settings Studio (Dark Mode Only) -->
+      <main class="animate-enter p-gutter-lg lg:p-gutter-xl max-w-4xl w-full mx-auto flex flex-col gap-gutter-lg">
+
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h1 class="font-headline text-display-lg text-dark-on-surface" data-design-text-token="display-lg">Uygulama Ayarları</h1>
+            <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Gece çalışma teması, kalem hassasiyeti, LaTeX motoru ve Windows dışa aktarım tercihlerin.</p>
+          </div>
+          <span data-component-id="badge-status-dark" data-component-type="badge" data-component-variant="status-dark" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-dark-surface-container text-dark-primary font-label text-label-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-dark-primary" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm">Otomatik Kayıt Aktif</span>
+          </span>
+        </div>
+
+        <!-- 1. Görünüm & Gece Modu Tercihi -->
+        <section class="bg-dark-surface-container-low border border-dark-outline-variant/60 rounded-xl p-gutter-lg card-elevated-dark flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-headline-md text-dark-primary" aria-hidden="true">dark_mode</span>
+              <h2 class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Görünüm ve Göz Sağlığı</h2>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-dark-primary-container/30 text-dark-primary font-label text-label-sm">Sadece Gece Modu (Aktif)</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div class="p-gutter-md rounded-lg bg-dark-surface-container border border-dark-primary/50 flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-label text-label-lg text-dark-on-surface">Göz Yormayan Gece Paleti</span>
+                <span class="font-body text-body-sm text-dark-on-surface-variant">Tüm ekranlar düşük mavi ışıklı koyu tonda çalışır.</span>
+              </div>
+              <span class="material-symbols-outlined text-title-md text-dark-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified</span>
+            </div>
+
+            <div class="p-gutter-md rounded-lg bg-dark-surface-container border border-dark-outline-variant/60 flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-label text-label-lg text-dark-on-surface">PDF Koyu Okuma Filtresi</span>
+                <span class="font-body text-body-sm text-dark-on-surface-variant">Beyaz sayfaları otomatik koyu kâğıda çevir.</span>
+              </div>
+              <button type="button" role="switch" aria-checked="true" class="toggle-btn w-11 h-6 rounded-full bg-dark-primary relative transition-colors shrink-0">
+                <span class="toggle-knob block w-4 h-4 rounded-full bg-dark-on-primary absolute top-1 right-1 transition-all"></span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Kalem, Kağıt ve LaTeX Ayarları -->
+        <section class="bg-dark-surface-container-low border border-dark-outline-variant/60 rounded-xl p-gutter-lg card-elevated-dark flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-headline-md text-dark-secondary" aria-hidden="true">stylus_note</span>
+            <h2 class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Temiz Sayfa, Kalem &amp; Formül Motoru</h2>
+          </div>
+
+          <div class="flex flex-col gap-gutter-md">
+            <!-- Paper Type -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-gutter-sm border-b border-dark-outline-variant/40">
+              <div class="flex flex-col">
+                <span class="font-label text-label-lg text-dark-on-surface">Varsayılan Not Sayfası Düzeni</span>
+                <span class="font-body text-body-sm text-dark-on-surface-variant">PDF yanında açılan yeni sayfanın arka plan deseni.</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" class="paper-opt px-3 py-1.5 rounded bg-dark-primary text-dark-on-primary font-label text-label-sm">Noktalı</button>
+                <button type="button" class="paper-opt px-3 py-1.5 rounded bg-dark-surface-container border border-dark-outline-variant/60 text-dark-on-surface-variant font-label text-label-sm">Kareli</button>
+                <button type="button" class="paper-opt px-3 py-1.5 rounded bg-dark-surface-container border border-dark-outline-variant/60 text-dark-on-surface-variant font-label text-label-sm">Çizgili</button>
+                <button type="button" class="paper-opt px-3 py-1.5 rounded bg-dark-surface-container border border-dark-outline-variant/60 text-dark-on-surface-variant font-label text-label-sm">Boş</button>
+              </div>
+            </div>
+
+            <!-- Pen Thickness -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-gutter-sm border-b border-dark-outline-variant/40">
+              <div class="flex flex-col">
+                <span class="font-label text-label-lg text-dark-on-surface">Kalem Ucu Kalınlığı &amp; Yumuşatma</span>
+                <span class="font-body text-body-sm text-dark-on-surface-variant">Grafik tablet ve fare çizimlerinde otomatik el titremesi giderme.</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input id="pen-size" type="range" min="1" max="8" value="3" class="w-32 accent-dark-primary bg-dark-surface-container rounded-lg cursor-pointer">
+                <span id="pen-size-label" class="px-2 py-0.5 rounded bg-dark-surface-container font-mono text-mono-sm text-dark-primary">3 px</span>
+              </div>
+            </div>
+
+            <!-- LaTeX Auto Render -->
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex flex-col">
+                <span class="font-label text-label-lg text-dark-on-surface">Gerçek Defter Formülü (Kesir &amp; Kök) Dönüştürücü</span>
+                <span class="font-body text-body-sm text-dark-on-surface-variant">Matematik Atlası ve notlarda programcı sembolleri yerine gerçek kesir çizgisi kullan.</span>
+              </div>
+              <button type="button" role="switch" aria-checked="true" class="toggle-btn w-11 h-6 rounded-full bg-dark-primary relative transition-colors shrink-0">
+                <span class="toggle-knob block w-4 h-4 rounded-full bg-dark-on-primary absolute top-1 right-1 transition-all"></span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Dışa Aktarım & Yedekleme -->
+        <section class="bg-dark-surface-container-low border border-dark-outline-variant/60 rounded-xl p-gutter-lg card-elevated-dark flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-headline-md text-dark-tertiary" aria-hidden="true">folder_zip</span>
+            <h2 class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Windows Dışa Aktarım &amp; Performans</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <div class="p-gutter-md rounded-lg bg-dark-surface-container border border-dark-outline-variant/60 flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-label text-label-lg text-dark-on-surface">300 DPI Baskı Kalitesi</span>
+                <span class="font-body text-body-sm text-dark-on-surface-variant">Notlu PDF çıktılarında vektörel keskinlik.</span>
+              </div>
+              <button type="button" role="switch" aria-checked="true" class="toggle-btn w-11 h-6 rounded-full bg-dark-primary relative transition-colors shrink-0">
+                <span class="toggle-knob block w-4 h-4 rounded-full bg-dark-on-primary absolute top-1 right-1 transition-all"></span>
+              </button>
+            </div>
+
+            <div class="p-gutter-md rounded-lg bg-dark-surface-container border border-dark-outline-variant/60 flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-label text-label-lg text-dark-on-surface">GPU Hızlandırmalı PDF Render</span>
+                <span class="font-body text-body-sm text-dark-on-surface-variant">500+ sayfalık soru bankalarında akıcı kaydırma.</span>
+              </div>
+              <button type="button" role="switch" aria-checked="true" class="toggle-btn w-11 h-6 rounded-full bg-dark-primary relative transition-colors shrink-0">
+                <span class="toggle-knob block w-4 h-4 rounded-full bg-dark-on-primary absolute top-1 right-1 transition-all"></span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Klavye Kısayolları -->
+        <section class="bg-dark-surface-container-low border border-dark-outline-variant/60 rounded-xl p-gutter-lg card-elevated-dark flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-headline-md text-dark-primary" aria-hidden="true">keyboard</span>
+            <h2 class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Klavye Kısayolları</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+            <div class="p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant/50 flex items-center justify-between">
+              <span class="font-body text-body-sm text-dark-on-surface">Kalem Aracı</span>
+              <span class="px-2 py-0.5 rounded bg-dark-surface-container-high font-mono text-mono-sm text-dark-primary">P</span>
+            </div>
+            <div class="p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant/50 flex items-center justify-between">
+              <span class="font-body text-body-sm text-dark-on-surface">Fosforlu Kalem</span>
+              <span class="px-2 py-0.5 rounded bg-dark-surface-container-high font-mono text-mono-sm text-dark-secondary">H</span>
+            </div>
+            <div class="p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant/50 flex items-center justify-between">
+              <span class="font-body text-body-sm text-dark-on-surface">Silgi</span>
+              <span class="px-2 py-0.5 rounded bg-dark-surface-container-high font-mono text-mono-sm text-dark-tertiary">E</span>
+            </div>
+            <div class="p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant/50 flex items-center justify-between">
+              <span class="font-body text-body-sm text-dark-on-surface">Soru Kırp &amp; Yapıştır</span>
+              <span class="px-2 py-0.5 rounded bg-dark-surface-container-high font-mono text-mono-sm text-dark-primary">S</span>
+            </div>
+            <div class="p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant/50 flex items-center justify-between">
+              <span class="font-body text-body-sm text-dark-on-surface">Çizimi Geri Al</span>
+              <span class="px-2 py-0.5 rounded bg-dark-surface-container-high font-mono text-mono-sm text-dark-primary">Ctrl+Z</span>
+            </div>
+            <div class="p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant/50 flex items-center justify-between">
+              <span class="font-body text-body-sm text-dark-on-surface">Pomodoro Başlat</span>
+              <span class="px-2 py-0.5 rounded bg-dark-surface-container-high font-mono text-mono-sm text-dark-secondary">F9</span>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+
+
+
+</body></html>

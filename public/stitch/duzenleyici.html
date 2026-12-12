@@ -1,0 +1,259 @@
+<!DOCTYPE html><html lang="tr" class="dark"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self';">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YKS-Atölye — PDF Birleştirme ve Sayfa Düzenleyici (Gece Modu)</title>
+
+
+  <link href="c8158066376625c340.css" rel="stylesheet">
+  <link href="92b7bd48bb54cf8083.css" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes pageEnter {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .animate-enter { animation: pageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .card-elevated-dark { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32); }
+  </style>
+<link rel="stylesheet" href="duzenleyici.css"></head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container">
+  <div class="min-h-[1024px] flex flex-col bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Windows Native Titlebar (Dark Mode) -->
+    <header class="h-10 px-gutter-md bg-dark-surface-container-low border-b border-dark-outline-variant/60 flex items-center justify-between select-none">
+      <div class="flex items-center gap-gutter-sm">
+        <img alt="YKS-Atölye simgesi" class="w-5 h-5 rounded-sm object-cover" src="simge.jpg">
+        <span class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">YKS-Atölye</span>
+        <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">· PDF Birleştirme &amp; Sayfa Düzenleyici</span>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-dark-surface-container text-dark-on-surface-variant font-mono text-mono-sm" data-design-text-token="mono-sm">
+          Açık Kaynak v2.4
+        </span>
+        <div class="flex items-center gap-1 ml-2" aria-hidden="true">
+          <span class="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-dark-surface-container text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md">remove</span>
+          </span>
+          <span class="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-dark-surface-container text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md">check_box_outline_blank</span>
+          </span>
+          <span class="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-dark-error-container hover:text-dark-on-error-container text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- App Shell -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-[240px_1fr]">
+
+      <!-- Left Navigation Rail -->
+      <aside class="bg-dark-surface-container-low border-b lg:border-b-0 lg:border-r border-dark-outline-variant/60 p-gutter-md flex flex-col justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-lg">
+          <div class="flex items-center gap-3 px-2 py-1">
+            <img alt="YKS-Atölye" class="w-9 h-9 rounded object-cover shadow-sm" src="simge.jpg">
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">atölye</span>
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">PDF &amp; Not Stüdyosu</span>
+            </div>
+          </div>
+
+          <a href="#" data-component-id="button-with-icon-dark" data-component-type="button" data-component-variant="with-icon-dark" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg transition-transform duration-state-change hover:opacity-90 active:scale-[0.98]">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">PDF aç</span>
+          </a>
+
+          <nav aria-label="Ana menü" class="flex flex-col gap-gutter-xs">
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">today</span>
+              <span data-design-text-token="label-lg">Bugün</span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">timer</span>
+              <span data-design-text-token="label-lg">Soru &amp; Pomodoro</span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">emoji_events</span>
+              <span data-design-text-token="label-lg">Günlük Hedefler</span>
+            </a>
+            <a href="#" aria-current="page" class="flex items-center justify-between px-3 py-2.5 rounded bg-dark-surface-container card-elevated-dark text-dark-primary font-label text-label-lg">
+              <span class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">folder_open</span>
+                <span data-design-text-token="label-lg">Kaynaklar</span>
+              </span>
+              <span class="w-2 h-2 rounded-full bg-dark-primary" aria-hidden="true"></span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+              <span data-design-text-token="label-lg">Ayarlar</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs pt-gutter-md border-t border-dark-outline-variant/60">
+          <div class="px-3 py-2 rounded bg-dark-surface-container flex items-center justify-between">
+            <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Görünüm</span>
+            <span class="inline-flex items-center gap-1 font-label text-label-sm text-dark-secondary" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">dark_mode</span>
+              Gece Modu
+            </span>
+          </div>
+          <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded text-dark-on-surface-variant font-body text-body-sm hover:bg-dark-surface-container hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">functions</span>
+            <span data-design-text-token="body-sm">Matematik Atlası</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main PDF Organizer & Merger (Dark Mode) -->
+      <main class="animate-enter p-gutter-lg lg:p-gutter-xl max-w-5xl w-full mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Header -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h1 class="font-headline text-display-lg text-dark-on-surface" data-design-text-token="display-lg">PDF Sayfa Düzenleyici</h1>
+            <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Sayfaları sürükleyip sırala, OCR ile metin tara, filigran ekle veya tek dosyada birleştir.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button id="add-pdf-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-dark-surface-container border border-dark-outline-variant/60 font-label text-label-sm text-dark-on-surface hover:border-dark-primary active:scale-[0.98] transition-transform">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">note_add</span>
+              <span data-design-text-token="label-sm">Dosya Ekle</span>
+            </button>
+            <button id="export-merged-btn" data-component-id="button-primary-dark" data-component-type="button" data-component-variant="primary-dark" type="button" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:opacity-90 active:scale-[0.98] transition-transform">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">merge</span>
+              <span data-design-text-token="label-lg">Birleştir ve Kaydet</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pro PDF Power Tools Bar -->
+        <div class="bg-dark-surface-container-low border border-dark-outline-variant/60 rounded-lg p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="selected-counter" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dark-surface-container text-dark-primary font-label text-label-sm" data-design-text-token="label-sm">
+              <span class="w-1.5 h-1.5 rounded-full bg-dark-primary" aria-hidden="true"></span>
+              3 sayfa seçili
+            </span>
+            <button id="ocr-btn" type="button" class="tool-action inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-dark-surface-container border border-dark-outline-variant/60 font-label text-label-sm text-dark-on-surface hover:border-dark-primary">
+              <span class="material-symbols-outlined text-title-md text-dark-primary" aria-hidden="true">document_scanner</span>
+              <span>OCR Metin Tanıma</span>
+            </button>
+            <button id="watermark-btn" type="button" class="tool-action inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-dark-surface-container border border-dark-outline-variant/60 font-label text-label-sm text-dark-on-surface hover:border-dark-secondary">
+              <span class="material-symbols-outlined text-title-md text-dark-secondary" aria-hidden="true">format_list_numbered</span>
+              <span>Sayfa No / Filigran</span>
+            </button>
+            <button id="compress-btn" type="button" class="tool-action inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-dark-surface-container border border-dark-outline-variant/60 font-label text-label-sm text-dark-on-surface hover:border-dark-tertiary">
+              <span class="material-symbols-outlined text-title-md text-dark-tertiary" aria-hidden="true">compress</span>
+              <span>PDF Sıkıştır (-42%)</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="rotate-selected-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-dark-surface-container border border-dark-outline-variant/60 font-label text-label-sm text-dark-on-surface hover:border-dark-primary">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">rotate_right</span>
+              Döndür
+            </button>
+            <button id="delete-selected-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-dark-surface-container border border-dark-outline-variant/60 font-label text-label-sm text-dark-error hover:border-dark-error">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+              Sil
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Feedback Banner -->
+        <div id="action-toast" hidden="" class="px-gutter-md py-2.5 rounded-lg bg-dark-surface-container border border-dark-primary/40 flex items-center justify-between gap-3">
+          <span id="action-toast-text" class="font-body text-body-sm text-dark-on-surface"></span>
+          <span class="font-mono text-mono-sm text-dark-primary">Hazır</span>
+        </div>
+
+        <!-- Thumbnail Grid of Pages -->
+        <section aria-label="Sayfa küçük resimleri" id="page-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-gutter-md">
+
+          <!-- Page 1 (Selected) -->
+          <article data-selected="true" class="page-card cursor-pointer rounded-lg bg-dark-surface-container card-elevated-dark border-2 border-dark-primary p-3 flex flex-col gap-2 transition-transform hover:-translate-y-0.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-mono-sm text-dark-primary" data-design-text-token="mono-sm">Sayfa 01</span>
+              <span class="check-icon material-symbols-outlined text-title-md text-dark-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+            </div>
+            <div class="page-preview aspect-[3/4] rounded bg-dark-surface-container-low border border-dark-outline-variant/60 p-2.5 flex flex-col gap-1.5 transition-transform">
+              <div class="h-2 w-2/3 rounded-full bg-dark-primary/40"></div>
+              <div class="h-1.5 w-full rounded-full bg-dark-outline-variant/60"></div>
+              <div class="h-1.5 w-5/6 rounded-full bg-dark-outline-variant/60"></div>
+              <div class="mt-2 h-14 w-full rounded bg-dark-primary-container/25 border border-dark-primary/30 flex items-center justify-center font-mono text-mono-sm text-dark-primary">OCR</div>
+            </div>
+            <span class="font-label text-label-sm text-dark-on-surface-variant truncate" data-design-text-token="label-sm">Biyoloji.pdf · s.12</span>
+          </article>
+
+          <!-- Page 2 (Selected) -->
+          <article data-selected="true" class="page-card cursor-pointer rounded-lg bg-dark-surface-container card-elevated-dark border-2 border-dark-primary p-3 flex flex-col gap-2 transition-transform hover:-translate-y-0.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-mono-sm text-dark-primary" data-design-text-token="mono-sm">Sayfa 02</span>
+              <span class="check-icon material-symbols-outlined text-title-md text-dark-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+            </div>
+            <div class="page-preview aspect-[3/4] rounded bg-dark-surface-container-low border border-dark-outline-variant/60 p-2.5 flex flex-col gap-1.5 transition-transform">
+              <div class="h-2 w-1/2 rounded-full bg-dark-secondary/40"></div>
+              <div class="h-1.5 w-full rounded-full bg-dark-outline-variant/60"></div>
+              <div class="h-1.5 w-4/5 rounded-full bg-dark-outline-variant/60"></div>
+              <div class="mt-auto h-10 w-full rounded bg-dark-surface-container-high"></div>
+            </div>
+            <span class="font-label text-label-sm text-dark-on-surface-variant truncate" data-design-text-token="label-sm">Biyoloji.pdf · s.13</span>
+          </article>
+
+          <!-- Page 3 -->
+          <article data-selected="false" class="page-card cursor-pointer rounded-lg bg-dark-surface-container-low card-elevated-dark border border-dark-outline-variant/60 p-3 flex flex-col gap-2 hover:border-dark-primary/60 transition-transform hover:-translate-y-0.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">Sayfa 03</span>
+              <span class="check-icon material-symbols-outlined text-title-md text-dark-outline" aria-hidden="true">radio_button_unchecked</span>
+            </div>
+            <div class="page-preview aspect-[3/4] rounded bg-dark-surface-container border border-dark-outline-variant/50 p-2.5 flex flex-col gap-1.5 transition-transform">
+              <div class="h-2 w-3/4 rounded-full bg-dark-outline-variant"></div>
+              <div class="h-1.5 w-full rounded-full bg-dark-outline-variant/50"></div>
+              <div class="h-1.5 w-2/3 rounded-full bg-dark-outline-variant/50"></div>
+            </div>
+            <span class="font-label text-label-sm text-dark-on-surface-variant truncate" data-design-text-token="label-sm">Biyoloji.pdf · s.14</span>
+          </article>
+
+          <!-- Page 4 (Inserted Clean Note Page - Selected) -->
+          <article data-selected="true" class="page-card cursor-pointer rounded-lg bg-dark-surface-container card-elevated-dark border-2 border-dark-primary p-3 flex flex-col gap-2 transition-transform hover:-translate-y-0.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-mono-sm text-dark-primary" data-design-text-token="mono-sm">Sayfa 04</span>
+              <span class="check-icon material-symbols-outlined text-title-md text-dark-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+            </div>
+            <div class="page-preview aspect-[3/4] rounded bg-dark-surface-container-low border border-dark-outline-variant/60 p-2.5 flex flex-col gap-1.5 transition-transform" style="background-image: radial-gradient(rgba(121, 219, 141, 0.25) 1px, transparent 1px); background-size: 10px 10px;">
+              <span class="px-1.5 py-0.5 self-start rounded bg-dark-primary-container/40 font-label text-label-sm text-dark-primary" data-design-text-token="label-sm">Temiz Not</span>
+              <div class="mt-2 h-1.5 w-3/4 rounded-full bg-dark-primary/40"></div>
+              <div class="h-1.5 w-1/2 rounded-full bg-dark-secondary/40"></div>
+            </div>
+            <span class="font-label text-label-sm text-dark-on-surface-variant truncate" data-design-text-token="label-sm">Eklenen Not Sayfası</span>
+          </article>
+
+          <!-- Page 5 -->
+          <article data-selected="false" class="page-card cursor-pointer rounded-lg bg-dark-surface-container-low card-elevated-dark border border-dark-outline-variant/60 p-3 flex flex-col gap-2 hover:border-dark-primary/60 transition-transform hover:-translate-y-0.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">Sayfa 05</span>
+              <span class="check-icon material-symbols-outlined text-title-md text-dark-outline" aria-hidden="true">radio_button_unchecked</span>
+            </div>
+            <div class="page-preview aspect-[3/4] rounded bg-dark-surface-container border border-dark-outline-variant/50 p-2.5 flex flex-col gap-1.5 transition-transform">
+              <div class="h-2 w-2/3 rounded-full bg-dark-tertiary/40"></div>
+              <div class="h-1.5 w-full rounded-full bg-dark-outline-variant/50"></div>
+              <div class="h-1.5 w-5/6 rounded-full bg-dark-outline-variant/50"></div>
+            </div>
+            <span class="font-label text-label-sm text-dark-on-surface-variant truncate" data-design-text-token="label-sm">Matematik.pdf · s.01</span>
+          </article>
+
+          <!-- Add Clean Page Slot -->
+          <button id="insert-clean-page-btn" type="button" class="rounded-lg border-2 border-dashed border-dark-outline-variant hover:border-dark-primary p-3 flex flex-col items-center justify-center gap-2 text-dark-on-surface-variant hover:text-dark-primary transition-colors min-h-[180px]">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">add_circle</span>
+            <span class="font-label text-label-sm text-center" data-design-text-token="label-sm">Araya Temiz Not Sayfası Ekle</span>
+          </button>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+
+
+
+</body></html>

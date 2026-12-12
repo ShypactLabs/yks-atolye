@@ -1,0 +1,640 @@
+<!DOCTYPE html><html lang="tr" class="dark"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self';">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YKS-Atölye — PDF ve Not Çalışma Alanı (Gece Modu)</title>
+
+
+  <link href="ff530fca788a0ffb71.css" rel="stylesheet">
+  <link href="92b7bd48bb54cf8083.css" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes sheetReveal {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes strokeDraw {
+      from { stroke-dashoffset: 320; }
+      to { stroke-dashoffset: 0; }
+    }
+    .animate-sheet { animation: sheetReveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .animate-stroke { stroke-dasharray: 320; animation: strokeDraw 900ms ease-out 200ms both; }
+    .font-handwriting { font-family: 'Caveat', cursive; }
+    .card-elevated-dark { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+    .paper-grid-dark {
+      background-image: linear-gradient(to right, rgba(121, 219, 141, 0.06) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(121, 219, 141, 0.06) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .paper-dots-dark {
+      background-image: radial-gradient(rgba(121, 219, 141, 0.14) 1.2px, transparent 1.2px);
+      background-size: 18px 18px;
+    }
+    .paper-lined-dark {
+      background-image: linear-gradient(to bottom, transparent 27px, rgba(121, 219, 141, 0.08) 28px);
+      background-size: 100% 28px;
+    }
+    .math-expr { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; line-height: 1.75; }
+    .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2px; line-height: 1.15; font-size: 0.9em; }
+    .frac-num { padding: 0 3px 1px; }
+    .frac-den { border-top: 1.5px solid currentColor; padding: 1px 3px 0; }
+    .rad { display: inline-flex; align-items: baseline; vertical-align: middle; }
+    .rad-bar { border-top: 1.5px solid currentColor; padding: 0 2px 0 1px; margin-left: -1px; }
+  </style>
+<link rel="stylesheet" href="pdf.css"></head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Unified Top Header + Floating Pill Toolbar (Dark Mode) -->
+    <header class="px-gutter-md py-2.5 bg-dark-surface-container-low border-b border-dark-outline-variant/60 flex flex-wrap items-center justify-between gap-gutter-sm">
+      <!-- Left: Back + Parsed Book Title + Save Badge -->
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <a href="#" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-dark-surface-container border border-dark-outline-variant/60 text-dark-on-surface font-label text-label-sm hover:bg-dark-surface-container-high active:scale-[0.98] transition-transform shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-sm">Kaynaklar</span>
+        </a>
+        <div class="hidden xl:flex items-center gap-2 min-w-0">
+          <img alt="YKS-Atölye" class="w-6 h-6 rounded-sm object-cover shrink-0" src="simge.jpg">
+          <span class="font-title text-body-md text-dark-on-surface truncate" data-design-text-token="body-md">2026 TYT Biyoloji Soru Bankası</span>
+        </div>
+        <!-- COMPONENT: badge-status-dark -->
+        <span data-component-id="badge-status-dark" data-component-type="badge" data-component-variant="status-dark" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dark-surface-container text-dark-primary font-label text-label-sm shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-dark-primary" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm">Kaydedildi</span>
+        </span>
+      </div>
+
+      <!-- Center: Pro PDF & Math Tool Dock (Undo/Redo, Select, Pen, Highlighter, Eraser, Shapes/Ruler, Formula, Colors, Paper) -->
+      <div class="flex flex-wrap items-center gap-1 px-2.5 py-1 rounded-full bg-dark-surface-container card-elevated-dark border border-dark-outline-variant/60" role="toolbar" aria-label="Çizim ve kâğıt araçları">
+        <button type="button" aria-label="Geri al" class="w-7 h-7 rounded-full inline-flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">undo</span>
+        </button>
+        <button type="button" aria-label="Yinele" class="w-7 h-7 rounded-full inline-flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">redo</span>
+        </button>
+        <span class="w-px h-4 bg-dark-outline-variant/60 mx-0.5" aria-hidden="true"></span>
+
+        <button type="button" data-tool="select" aria-label="Seç" class="tool-btn w-7 h-7 rounded-full inline-flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_selector_tool</span>
+        </button>
+        <button type="button" data-tool="pen" aria-label="Kalem" aria-pressed="true" class="tool-btn w-7 h-7 rounded-full inline-flex items-center justify-center bg-dark-primary text-dark-on-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
+        </button>
+        <button type="button" data-tool="highlighter" aria-label="Fosforlu kalem" class="tool-btn w-7 h-7 rounded-full inline-flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">ink_highlighter</span>
+        </button>
+        <button type="button" data-tool="eraser" aria-label="Silgi" class="tool-btn w-7 h-7 rounded-full inline-flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">ink_eraser</span>
+        </button>
+        <button type="button" data-tool="ruler" aria-label="Cetvel ve düz çizgi" class="tool-btn w-7 h-7 rounded-full inline-flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">straighten</span>
+        </button>
+        <button type="button" data-tool="shape" aria-label="Akıllı Şekil (Üçgen / Vektör)" title="Sürükleyerek düzgün dik üçgen veya vektör çiz" class="tool-btn w-7 h-7 rounded-full inline-flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">change_history</span>
+        </button>
+        <button type="button" data-tool="formula" aria-label="Formül modu" class="tool-btn w-7 h-7 rounded-full inline-flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">functions</span>
+        </button>
+        <button type="button" data-tool="tape" aria-label="Bant aracı (Gizle/Aç)" title="Bant aracı: formül veya cevabı kapatıp dokunarak aç" class="tool-btn w-7 h-7 rounded-full inline-flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility_off</span>
+        </button>
+
+        <span class="w-px h-4 bg-dark-outline-variant/60 mx-0.5" aria-hidden="true"></span>
+
+        <!-- 4 High-Contrast Dark Ink Colors -->
+        <div class="flex items-center gap-1.5 px-1" aria-label="Kalem renkleri">
+          <button type="button" data-color="#79DB8D" aria-label="Nane Zümrüt" class="color-btn w-4 h-4 rounded-full bg-dark-primary ring-2 ring-dark-primary ring-offset-1 ring-offset-dark-surface-container"></button>
+          <button type="button" data-color="#FFB77D" aria-label="Sıcak Amber" class="color-btn w-4 h-4 rounded-full bg-dark-secondary"></button>
+          <button type="button" data-color="#FFB2BD" aria-label="Gül Bordo" class="color-btn w-4 h-4 rounded-full bg-dark-tertiary"></button>
+          <button type="button" data-color="#DFE4DB" aria-label="Kırık Beyaz" class="color-btn w-4 h-4 rounded-full bg-dark-on-surface"></button>
+        </div>
+
+        <span class="w-px h-4 bg-dark-outline-variant/60 mx-0.5 hidden sm:inline-block" aria-hidden="true"></span>
+
+        <!-- Paper Background Switcher -->
+        <div class="hidden sm:flex items-center gap-0.5">
+          <button type="button" data-paper="plain" class="paper-btn px-2 py-0.5 rounded-full font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface">
+            <span data-design-text-token="label-sm">Düz</span>
+          </button>
+          <button type="button" data-paper="grid" class="paper-btn px-2 py-0.5 rounded-full bg-dark-surface-container-high text-dark-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">Kareli</span>
+          </button>
+          <button type="button" data-paper="dots" class="paper-btn px-2 py-0.5 rounded-full font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface">
+            <span data-design-text-token="label-sm">Noktalı</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Night Mode Pill + Export CTA -->
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-dark-surface-container border border-dark-outline-variant/60 font-label text-label-sm text-dark-secondary">
+          <span class="material-symbols-outlined text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">dark_mode</span>
+          <span data-design-text-token="label-sm">Gece Modu</span>
+        </span>
+        <!-- COMPONENT: button-primary-dark -->
+        <button data-component-id="button-primary-dark" data-component-type="button" data-component-variant="primary-dark" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-1.5 rounded bg-dark-primary text-dark-on-primary font-label text-label-sm hover:opacity-90 active:scale-[0.98] transition-transform">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">ios_share</span>
+          <span data-design-text-token="label-sm">PDF dışa aktar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Multi-Tab Open PDFs & Notes Bar (Dark Mode) -->
+    <div class="px-gutter-md py-1.5 bg-dark-surface-container border-b border-dark-outline-variant/60 flex items-center justify-between gap-gutter-sm overflow-x-auto">
+      <div class="flex items-center gap-1.5">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded bg-dark-surface-container-high border border-dark-primary/40 font-label text-label-sm text-dark-primary" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">picture_as_pdf</span>
+          2026 TYT Biyoloji (S. 8)
+        </span>
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded bg-dark-surface-container-low font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface cursor-pointer" data-design-text-token="label-sm">
+          345 TYT Matematik (S. 14)
+        </span>
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded bg-dark-surface-container-low font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface cursor-pointer" data-design-text-token="label-sm">
+          Temiz Not Defteri
+        </span>
+        <button type="button" aria-label="Yeni PDF sekmesi" class="w-6 h-6 rounded inline-flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+        </button>
+      </div>
+
+      <!-- PDF-Specific Pro Viewport Controls -->
+      <div class="hidden md:flex items-center gap-1.5">
+        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-dark-surface-container-high border border-dark-outline-variant/60 font-mono text-mono-sm text-dark-on-surface">
+          <button type="button" aria-label="Önceki sayfa" class="hover:text-dark-primary">‹</button>
+          <span data-design-text-token="mono-sm">8 / 256</span>
+          <button type="button" aria-label="Sonraki sayfa" class="hover:text-dark-primary">›</button>
+        </div>
+        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-dark-surface-container-high border border-dark-outline-variant/60 font-mono text-mono-sm text-dark-on-surface">
+          <button type="button" aria-label="Uzaklaştır" class="hover:text-dark-primary">−</button>
+          <span data-design-text-token="mono-sm">%100</span>
+          <button type="button" aria-label="Yakınlaştır" class="hover:text-dark-primary">+</button>
+        </div>
+        <div class="relative">
+          <button type="button" id="layers-btn" aria-expanded="false" class="inline-flex items-center gap-1 px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant/60 font-label text-label-sm text-dark-primary hover:border-dark-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">layers</span>
+            <span data-design-text-token="label-sm">Katmanlar</span>
+          </button>
+          <div id="layers-popover" hidden="" class="absolute right-0 mt-1.5 w-52 p-2.5 rounded-lg bg-dark-surface-container-high border border-dark-outline-variant/80 card-elevated-dark z-50 flex flex-col gap-2">
+            <span class="font-label text-label-sm text-dark-on-surface-variant">Akıllı Katmanlar</span>
+            <label class="flex items-center justify-between gap-2 font-body text-body-sm text-dark-on-surface cursor-pointer">
+              <span>Çözüm Çizimleri</span>
+              <input type="checkbox" id="layer-drawings" checked="" class="rounded border-dark-outline-variant bg-dark-surface text-dark-primary focus:ring-dark-primary">
+            </label>
+            <label class="flex items-center justify-between gap-2 font-body text-body-sm text-dark-on-surface cursor-pointer">
+              <span>Önemli Vurgular</span>
+              <input type="checkbox" id="layer-highlights" checked="" class="rounded border-dark-outline-variant bg-dark-surface text-dark-secondary focus:ring-dark-secondary">
+            </label>
+            <label class="flex items-center justify-between gap-2 font-body text-body-sm text-dark-on-surface cursor-pointer">
+              <span>Bantlar (Gizle/Aç)</span>
+              <input type="checkbox" id="layer-tapes" checked="" class="rounded border-dark-outline-variant bg-dark-surface text-dark-primary focus:ring-dark-primary">
+            </label>
+          </div>
+        </div>
+        <button type="button" id="focus-mode-btn" aria-pressed="false" class="inline-flex items-center gap-1 px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant/60 font-label text-label-sm text-dark-on-surface-variant hover:border-dark-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+          <span data-design-text-token="label-sm">Odak</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant/60 font-label text-label-sm text-dark-secondary hover:border-dark-secondary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">crop</span>
+          <span data-design-text-token="label-sm">Alıntı Kırp</span>
+        </button>
+        <button type="button" id="toggle-atlas-btn" aria-pressed="true" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-dark-primary text-dark-on-primary font-label text-label-sm hover:opacity-90">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">functions</span>
+          <span data-design-text-token="label-sm">TYT/AYT Formül Atlası</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Workspace Body: Slim Thumbnail Rail + Side-by-Side Split View (PDF Canvas | Clean Note Sheet + Math Palette) -->
+    <div id="workspace-grid" class="flex-1 grid grid-cols-1 lg:grid-cols-[160px_1fr_420px]">
+
+      <!-- Left Collapsible Thumbnail / User Bookmarks / Annotations Rail -->
+      <aside id="pdf-left-rail" class="hidden lg:flex flex-col justify-between bg-dark-surface-container-low border-r border-dark-outline-variant/60 p-gutter-sm gap-gutter-md">
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="grid grid-cols-3 gap-0.5 p-0.5 rounded bg-dark-surface-container text-center">
+            <span class="py-1 rounded-sm bg-dark-surface-container-high font-label text-label-sm text-dark-primary" data-design-text-token="label-sm">Sayfa</span>
+            <span class="py-1 rounded-sm font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Yer İmi</span>
+            <span class="py-1 rounded-sm font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Çizim</span>
+          </div>
+
+          <label class="relative flex items-center">
+            <span class="sr-only font-label text-label-sm" data-design-text-token="label-sm">PDF içinde ara</span>
+            <span class="material-symbols-outlined absolute left-2 text-dark-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="PDF metninde ara..." class="w-full rounded bg-dark-surface-container border border-dark-outline-variant/60 pl-8 pr-2 py-1 font-body text-body-sm text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-1 focus:ring-dark-primary">
+          </label>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <button type="button" class="flex flex-col items-center gap-1 p-1.5 rounded bg-dark-surface-container border border-dark-outline-variant/60 hover:border-dark-primary">
+              <div class="w-full h-20 rounded-sm bg-dark-surface-container-high p-2 flex flex-col gap-1">
+                <div class="h-2 w-10 rounded-sm bg-dark-outline-variant"></div>
+                <div class="h-1.5 w-full rounded-sm bg-dark-surface-variant"></div>
+                <div class="h-1.5 w-4/5 rounded-sm bg-dark-surface-variant"></div>
+              </div>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">07</span>
+            </button>
+
+            <button type="button" class="flex flex-col items-center gap-1 p-1.5 rounded bg-dark-surface-container border-2 border-dark-primary card-elevated-dark">
+              <div class="w-full h-20 rounded-sm bg-dark-surface p-2 flex flex-col gap-1">
+                <div class="h-2 w-12 rounded-sm bg-dark-secondary-container"></div>
+                <div class="h-1.5 w-full rounded-sm bg-dark-outline-variant"></div>
+                <div class="h-1.5 w-3/4 rounded-sm bg-dark-outline-variant"></div>
+              </div>
+              <span class="font-mono text-mono-sm text-dark-primary tabular-nums" data-design-text-token="mono-sm">08 · Aktif</span>
+            </button>
+          </div>
+
+          <!-- User-Defined Bookmarks & Pins (No Hardcoded Topics) -->
+          <div class="pt-2 border-t border-dark-outline-variant/60 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between px-1">
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Yer İmlerim</span>
+              <button type="button" aria-label="Yer imi ekle" class="text-dark-primary hover:opacity-80">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">bookmark_add</span>
+              </button>
+            </div>
+            <span class="px-1.5 py-1 rounded-sm bg-dark-surface-container text-dark-primary font-mono text-mono-sm truncate" data-design-text-token="mono-sm">★ S. 08 · Önemli</span>
+            <span class="px-1.5 py-1 rounded-sm text-dark-on-surface-variant font-mono text-mono-sm truncate" data-design-text-token="mono-sm">• S. 14 · Tekrar</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between px-1 text-dark-on-surface-variant">
+          <span class="font-mono text-mono-sm tabular-nums" id="stroke-count" data-design-text-token="mono-sm">18 çizim</span>
+          <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2 kırpma</span>
+        </div>
+      </aside>
+
+      <!-- Center Eye-Comfort Dark PDF Canvas -->
+      <main class="bg-dark-surface p-gutter-md lg:p-gutter-lg flex flex-col items-center justify-center gap-gutter-md">
+        <!-- Calm PDF Drag & Drop Bar -->
+        <label id="studio-dropzone" class="w-full max-w-2xl cursor-pointer px-gutter-md py-2 rounded-lg border border-dashed border-dark-outline-variant/70 bg-dark-surface-container-low/80 hover:border-dark-primary flex items-center justify-between gap-3 transition-colors">
+          <input id="studio-pdf-input" type="file" accept="application/pdf" class="sr-only">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="material-symbols-outlined text-title-md text-dark-primary shrink-0" aria-hidden="true">upload_file</span>
+            <span id="studio-drop-label" class="font-body text-body-sm text-dark-on-surface-variant truncate">Kendi PDF'ini buraya sürükle veya seç — kalem ve temiz sayfa hazır kalır.</span>
+          </span>
+          <span class="px-2 py-0.5 rounded bg-dark-surface-container font-label text-label-sm text-dark-primary shrink-0">PDF Yükle</span>
+        </label>
+
+        <div id="pdf-sheet" class="animate-sheet relative w-full max-w-2xl bg-dark-surface-container-low paper-grid-dark card-elevated-dark border border-dark-outline-variant/60 rounded-lg p-gutter-lg flex flex-col gap-gutter-lg overflow-hidden">
+
+          <!-- Live HTML5 Drawing Canvas Overlay -->
+          <canvas id="drawing-canvas" class="absolute inset-0 w-full h-full z-20 cursor-crosshair"></canvas>
+
+          <!-- Document Header -->
+          <div class="relative z-10 flex items-center justify-between border-b border-dark-outline-variant/60 pb-gutter-md">
+            <div class="flex items-center gap-3">
+              <span class="px-3 py-1 rounded bg-dark-secondary-container text-dark-on-secondary-container font-headline text-label-lg" data-design-text-token="label-lg">TEST 3</span>
+              <h1 id="active-pdf-heading" class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Karbohidratlar</h1>
+            </div>
+            <span id="active-tool-label" class="font-label text-label-sm text-dark-primary" data-design-text-token="label-sm">Kalem aktif</span>
+          </div>
+
+          <!-- Two-Column PDF Content -->
+          <div class="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <!-- Left Column -->
+            <div class="relative flex flex-col gap-gutter-sm">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-dark-surface-container text-dark-on-surface font-mono text-mono-sm" data-design-text-token="mono-sm">Soru 1</span>
+              </div>
+              <p class="font-body text-body-md text-dark-on-surface text-pretty" data-design-text-token="body-md">
+                Aşağıdaki tabloda bazı karbohidrat çeşitleri verilmiştir.
+              </p>
+              <div class="grid grid-cols-3 border border-dark-outline-variant/60 rounded-sm overflow-hidden text-center bg-dark-surface-container">
+                <div class="p-2 border-b border-r border-dark-outline-variant/60 bg-dark-surface-container-high">
+                  <span class="font-mono text-mono-sm text-dark-secondary block" data-design-text-token="mono-sm">1</span>
+                  <span class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">Galaktoz</span>
+                </div>
+                <div class="p-2 border-b border-r border-dark-outline-variant/60 bg-dark-surface-container-high">
+                  <span class="font-mono text-mono-sm text-dark-secondary block" data-design-text-token="mono-sm">2</span>
+                  <span class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">Nişasta</span>
+                </div>
+                <div class="p-2 border-b border-dark-outline-variant/60 bg-dark-surface-container-high">
+                  <span class="font-mono text-mono-sm text-dark-secondary block" data-design-text-token="mono-sm">3</span>
+                  <span class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">Sükroz</span>
+                </div>
+                <div class="p-2 border-r border-dark-outline-variant/60">
+                  <span class="font-mono text-mono-sm text-dark-secondary block" data-design-text-token="mono-sm">4</span>
+                  <span class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">Selüloz</span>
+                </div>
+                <div class="p-2 border-r border-dark-outline-variant/60">
+                  <span class="font-mono text-mono-sm text-dark-secondary block" data-design-text-token="mono-sm">5</span>
+                  <span class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">Maltoz</span>
+                </div>
+                <div class="p-2">
+                  <span class="font-mono text-mono-sm text-dark-secondary block" data-design-text-token="mono-sm">6</span>
+                  <span class="font-body text-body-sm text-dark-on-surface" data-design-text-token="body-sm">Glikojen</span>
+                </div>
+              </div>
+              <p class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">
+                Buna göre aşağıdaki ifadelerden hangisi <span class="bg-dark-secondary-container/30 text-dark-secondary px-1 rounded-sm">yanlıştır?</span>
+              </p>
+              <ul class="flex flex-col gap-1 font-body text-body-sm text-dark-on-surface-variant">
+                <li data-design-text-token="body-sm">A) 2, 3, 5 ve 6 yapı taşlarına dönüştürülebilir.</li>
+                <li data-design-text-token="body-sm">B) 1, 2, 3, 4 ve 5 bitki hücrelerinde bulunabilir.</li>
+                <li data-design-text-token="body-sm" class="text-dark-on-surface">
+                  C) 2 ve 6 <span class="underline decoration-dark-tertiary decoration-2">osmotik basıncı artırmak</span> için oluşan polimerdir.
+                </li>
+                <li data-design-text-token="body-sm">D) 2 ve 4 bitkilerde, 6 hayvanlarda üretilir.</li>
+                <li data-design-text-token="body-sm">E) 3 ve 5 disakkaritler grubundadır.</li>
+              </ul>
+
+              <div class="mt-1 flex items-center gap-2">
+                <svg width="36" height="22" viewBox="0 0 42 26" fill="none" aria-hidden="true">
+                  <path d="M4 4 C14 18, 26 20, 38 14" stroke="#FFB2BD" stroke-width="2" stroke-linecap="round" class="animate-stroke"></path>
+                  <path d="M32 10 L39 14 L34 20" stroke="#FFB2BD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+                <span class="font-handwriting text-headline-md text-dark-tertiary" data-design-text-token="headline-md">Organel · Suda çözünmez!</span>
+              </div>
+            </div>
+
+            <!-- Right Column + Snapped Quick-Solve Pill -->
+            <div id="pdf-q3-block" class="relative flex flex-col justify-between gap-gutter-md border-t md:border-t-0 md:border-l border-dark-outline-variant/60 pt-gutter-md md:pt-0 md:pl-gutter-md rounded-lg transition-all">
+              <div class="flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded bg-dark-surface-container text-dark-primary font-mono text-mono-sm" data-design-text-token="mono-sm">Soru 3 · Aktif</span>
+                  <span class="font-label text-label-sm text-dark-primary" data-design-text-token="label-sm">Çözüldü</span>
+                </div>
+                <p class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">Karbohidratlar ile ilgili</p>
+                <ol class="flex flex-col gap-1.5 font-body text-body-sm text-dark-on-surface">
+                  <li data-design-text-token="body-sm">I. Şeker sayılarına göre monosakkarit, disakkarit ve polisakkarit olarak ayrılır.</li>
+                  <li data-design-text-token="body-sm">II. Monosakkaritler fotosentezle, disakkaritler dehidrasyon ile üretilir.</li>
+                  <li data-design-text-token="body-sm">III. Monosakkaritler hücre zarından direkt geçerken <span class="bg-dark-primary-container/40 text-dark-on-primary-container px-1 rounded-sm">polisakkaritler geçemez.</span></li>
+                </ol>
+                <p class="font-label text-label-sm text-dark-on-surface" data-design-text-token="label-sm">ifadelerinden hangileri doğrudur?</p>
+                <div class="relative flex flex-wrap items-center gap-2 pt-1 font-body text-body-sm text-dark-on-surface-variant">
+                  <span data-design-text-token="body-sm">A) Yalnız I</span>
+                  <span data-design-text-token="body-sm">B) Yalnız II</span>
+                  <span class="relative px-2 py-0.5 text-dark-primary font-label text-label-sm" data-design-text-token="label-sm">
+                    C) I ve II
+                    <svg class="absolute -inset-1.5 w-20 h-9 pointer-events-none" viewBox="0 0 80 36" fill="none" aria-hidden="true">
+                      <ellipse cx="38" cy="18" rx="34" ry="14" stroke="#79DB8D" stroke-width="2.2" stroke-linecap="round" class="animate-stroke"></ellipse>
+                    </svg>
+                  </span>
+                  <span data-design-text-token="body-sm">D) I ve III</span>
+                  <span data-design-text-token="body-sm">E) I, II ve III</span>
+                </div>
+              </div>
+
+              <!-- Snapped Quick-Solve Pill -->
+              <div class="relative z-30 p-2 rounded-lg bg-dark-surface-container border border-dark-outline-variant/60 flex items-center justify-between gap-2">
+                <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">Optik</span>
+                <div class="flex items-center gap-1" role="group" aria-label="Hızlı şık seçimi">
+                  <button type="button" class="px-1.5 py-1 rounded-sm bg-dark-surface-container-high border border-dark-outline-variant/60 font-mono text-mono-sm text-dark-on-surface hover:border-dark-primary">[A]</button>
+                  <button type="button" class="px-1.5 py-1 rounded-sm bg-dark-surface-container-high border border-dark-outline-variant/60 font-mono text-mono-sm text-dark-on-surface hover:border-dark-primary">[B]</button>
+                  <button type="button" aria-pressed="true" class="px-1.5 py-1 rounded-sm bg-dark-primary text-dark-on-primary font-mono text-mono-sm">[C]</button>
+                  <button type="button" class="px-1.5 py-1 rounded-sm bg-dark-surface-container-high border border-dark-outline-variant/60 font-mono text-mono-sm text-dark-on-surface hover:border-dark-primary">[D]</button>
+                  <button type="button" class="px-1.5 py-1 rounded-sm bg-dark-surface-container-high border border-dark-outline-variant/60 font-mono text-mono-sm text-dark-on-surface hover:border-dark-primary">[E]</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- YKS TYT & AYT Matematik Formül, Kısayol, Mantık & İspat Atlası -->
+        <section id="formula-atlas" class="w-full max-w-2xl bg-dark-surface-container-low card-elevated-dark border border-dark-outline-variant/60 rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dark-outline-variant/60 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-dark-primary text-title-md" aria-hidden="true">menu_book</span>
+              <h2 class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">YKS TYT &amp; AYT Formül, Kısayol &amp; İspat</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="relative flex items-center">
+                <span class="sr-only font-label text-label-sm" data-design-text-token="label-sm">Formül ara</span>
+                <span class="material-symbols-outlined absolute left-2 text-dark-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">search</span>
+                <input id="atlas-search" type="search" placeholder="Formül, ispat ara..." class="w-40 rounded bg-dark-surface-container border border-dark-outline-variant/60 pl-8 pr-2 py-1 font-body text-body-sm text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-1 focus:ring-dark-primary">
+              </label>
+              <a href="#" class="px-2.5 py-1 rounded bg-dark-surface-container-high text-dark-primary font-label text-label-sm hover:opacity-90 shrink-0 whitespace-nowrap" data-design-text-token="label-sm">Tüm 20 Konu ↗</a>
+            </div>
+          </div>
+
+          <!-- Category Filter Tabs -->
+          <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Matematik konu filtreleri">
+            <button type="button" data-cat="all" class="atlas-tab px-2.5 py-1 rounded-full bg-dark-primary text-dark-on-primary font-label text-label-sm">Tümü</button>
+            <button type="button" data-cat="tyt" class="atlas-tab px-2.5 py-1 rounded-full bg-dark-surface-container text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm">TYT Cebir</button>
+            <button type="button" data-cat="ayt-fonk" class="atlas-tab px-2.5 py-1 rounded-full bg-dark-surface-container text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm">AYT Parabol &amp; Log</button>
+            <button type="button" data-cat="trig" class="atlas-tab px-2.5 py-1 rounded-full bg-dark-surface-container text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm">Trigonometri</button>
+            <button type="button" data-cat="analiz" class="atlas-tab px-2.5 py-1 rounded-full bg-dark-surface-container text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm">Limit · Türev · İntegral</button>
+            <button type="button" data-cat="geo" class="atlas-tab px-2.5 py-1 rounded-full bg-dark-surface-container text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm">Geometri &amp; 3D</button>
+          </div>
+
+          <!-- Formula Cards Grid (Notebook Paper Typesetting) -->
+          <div id="atlas-grid" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
+            <!-- 1. TYT Özdeşlikler -->
+            <article class="atlas-card p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant/60 flex flex-col gap-1.5" data-cat="tyt">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-dark-secondary-container/25 text-dark-secondary font-label text-label-sm" data-design-text-token="label-sm">TYT</span>
+                  <h3 class="font-title text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Özdeşlik &amp; Binom</h3>
+                </div>
+                <button type="button" data-formula="(a ± b)³ = a³ ± 3a²b + 3ab² ± b³" class="insert-formula-btn shrink-0 whitespace-nowrap font-label text-label-sm text-dark-primary hover:underline">+ Nota ekle</button>
+              </div>
+              <div class="p-2 rounded bg-dark-surface-container-high border border-dark-outline-variant/40 math-expr text-body-sm text-dark-on-surface">
+                (a ± b)<sup>2</sup> = a<sup>2</sup> ± 2ab + b<sup>2</sup> &nbsp;·&nbsp; a<sup>3</sup> ± b<sup>3</sup> = (a ± b)(a<sup>2</sup> ∓ ab + b<sup>2</sup>)
+              </div>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><strong class="text-dark-secondary">Kısayol:</strong> x + <span class="frac"><span class="frac-num">1</span><span class="frac-den">x</span></span> = k ise x<sup>2</sup> + <span class="frac"><span class="frac-num">1</span><span class="frac-den">x<sup>2</sup></span></span> = k<sup>2</sup> − 2.</p>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><strong class="text-dark-primary">Mantık &amp; İspat:</strong> Kenarı (a+b) olan kareyi a<sup>2</sup>, b<sup>2</sup> ve iki ab dikdörtgenine bölerek alan toplamından gelir.</p>
+            </article>
+
+            <!-- 2. TYT Gauss & Kombinatorik -->
+            <article class="atlas-card p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant/60 flex flex-col gap-1.5" data-cat="tyt">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-dark-secondary-container/25 text-dark-secondary font-label text-label-sm" data-design-text-token="label-sm">TYT</span>
+                  <h3 class="font-title text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Gauss &amp; Sayma</h3>
+                </div>
+                <button type="button" data-formula="1+2+…+n = n(n+1)/2 · C(n,r)" class="insert-formula-btn shrink-0 whitespace-nowrap font-label text-label-sm text-dark-primary hover:underline">+ Nota ekle</button>
+              </div>
+              <div class="p-2 rounded bg-dark-surface-container-high border border-dark-outline-variant/40 math-expr text-body-sm text-dark-on-surface">
+                1 + 2 + … + n = <span class="frac"><span class="frac-num">n(n + 1)</span><span class="frac-den">2</span></span> &nbsp;·&nbsp; C(n, r) = <span class="frac"><span class="frac-num">n!</span><span class="frac-den">r!(n − r)!</span></span>
+              </div>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><strong class="text-dark-secondary">Kısayol:</strong> Terim sayısı = <span class="frac"><span class="frac-num">Son − İlk</span><span class="frac-den">Artış</span></span> + 1.</p>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><strong class="text-dark-primary">Mantık &amp; İspat:</strong> S toplamını ters yazıp alt alta toplarsak n tane (n+1) çifti oluşur: 2S = n(n+1).</p>
+            </article>
+
+            <!-- 3. AYT 2. Derece Denklem, Parabol & Log -->
+            <article class="atlas-card p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant/60 flex flex-col gap-1.5" data-cat="ayt-fonk">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-dark-primary/15 text-dark-primary font-label text-label-sm" data-design-text-token="label-sm">AYT</span>
+                  <h3 class="font-title text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Parabol, Vieta &amp; Log</h3>
+                </div>
+                <button type="button" data-formula="x₁,₂ = (−b ± √Δ) / 2a" class="insert-formula-btn shrink-0 whitespace-nowrap font-label text-label-sm text-dark-primary hover:underline">+ Nota ekle</button>
+              </div>
+              <div class="p-2 rounded bg-dark-surface-container-high border border-dark-outline-variant/40 math-expr text-body-sm text-dark-on-surface">
+                x<sub>1,2</sub> = <span class="frac"><span class="frac-num">−b ± <span class="rad">√<span class="rad-bar">Δ</span></span></span><span class="frac-den">2a</span></span> &nbsp;·&nbsp; log<sub>a</sub>b = <span class="frac"><span class="frac-num">log<sub>c</sub>b</span><span class="frac-den">log<sub>c</sub>a</span></span>
+              </div>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><strong class="text-dark-secondary">Kısayol:</strong> Parabol tepe r = −<span class="frac"><span class="frac-num">b</span><span class="frac-den">2a</span></span> · Alan = <span class="frac"><span class="frac-num">|a|·|x<sub>2</sub>−x<sub>1</sub>|<sup>3</sup></span><span class="frac-den">6</span></span>.</p>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><strong class="text-dark-primary">Mantık &amp; İspat:</strong> ax<sup>2</sup>+bx+c=0 tam kareye tamamlanıp karekök alınarak x<sub>1,2</sub> ispatlanır.</p>
+            </article>
+
+            <!-- 4. AYT Trigonometri -->
+            <article class="atlas-card p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant/60 flex flex-col gap-1.5" data-cat="trig">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-dark-primary/15 text-dark-primary font-label text-label-sm" data-design-text-token="label-sm">AYT</span>
+                  <h3 class="font-title text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Trigonometri &amp; Teorem</h3>
+                </div>
+                <button type="button" data-formula="sin²θ + cos²θ = 1 · cos2α = 2cos²α − 1" class="insert-formula-btn shrink-0 whitespace-nowrap font-label text-label-sm text-dark-primary hover:underline">+ Nota ekle</button>
+              </div>
+              <div class="p-2 rounded bg-dark-surface-container-high border border-dark-outline-variant/40 math-expr text-body-sm text-dark-on-surface">
+                sin<sup>2</sup>θ + cos<sup>2</sup>θ = 1 &nbsp;·&nbsp; a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup> − 2bc·cosA
+              </div>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><strong class="text-dark-secondary">Kısayol:</strong> sin(α±β) = sinα·cosβ ± cosα·sinβ · sin 2α = 2sinα·cosα.</p>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><strong class="text-dark-primary">Mantık &amp; İspat:</strong> Birim çemberde (cosθ, sinθ) noktasının orijine uzaklığı 1 olduğu için Pisagor'dan gelir.</p>
+            </article>
+
+            <!-- 5. AYT Limit, Türev & İntegral -->
+            <article class="atlas-card p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant/60 flex flex-col gap-1.5" data-cat="analiz">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-dark-primary/15 text-dark-primary font-label text-label-sm" data-design-text-token="label-sm">AYT</span>
+                  <h3 class="font-title text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Limit, Türev &amp; İntegral</h3>
+                </div>
+                <button type="button" data-formula="∫ u dv = u·v − ∫ v du" class="insert-formula-btn shrink-0 whitespace-nowrap font-label text-label-sm text-dark-primary hover:underline">+ Nota ekle</button>
+              </div>
+              <div class="p-2 rounded bg-dark-surface-container-high border border-dark-outline-variant/40 math-expr text-body-sm text-dark-on-surface">
+                ∫ x<sup>n</sup> dx = <span class="frac"><span class="frac-num">x<sup>n+1</sup></span><span class="frac-den">n + 1</span></span> + C &nbsp;·&nbsp; (f·g)' = f'g + fg'
+              </div>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><strong class="text-dark-secondary">Kısayol:</strong> <span class="frac"><span class="frac-num">0</span><span class="frac-den">0</span></span> belirsizliğinde L'Hôpital: pay ve paydanın ayrı türevini al.</p>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><strong class="text-dark-primary">Mantık &amp; İspat:</strong> Türev kirişin h→0 iken teğet eğimi; integral eğri altı Riemann toplamıdır.</p>
+            </article>
+
+            <!-- 6. Geometri & 3D Katı Cisimler -->
+            <article class="atlas-card p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant/60 flex flex-col gap-1.5" data-cat="geo">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-dark-tertiary/15 text-dark-tertiary font-label text-label-sm" data-design-text-token="label-sm">GEO · 3D</span>
+                  <h3 class="font-title text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Öklid, Analitik &amp; 3D</h3>
+                </div>
+                <button type="button" data-formula="h² = p·k · V_koni = πr²h / 3" class="insert-formula-btn shrink-0 whitespace-nowrap font-label text-label-sm text-dark-primary hover:underline">+ Nota ekle</button>
+              </div>
+              <div class="p-2 rounded bg-dark-surface-container-high border border-dark-outline-variant/40 math-expr text-body-sm text-dark-on-surface">
+                h<sup>2</sup> = p·k &nbsp;·&nbsp; V<sub>koni</sub> = <span class="frac"><span class="frac-num">πr<sup>2</sup>h</span><span class="frac-den">3</span></span> &nbsp;·&nbsp; V<sub>küre</sub> = <span class="frac"><span class="frac-num">4</span><span class="frac-den">3</span></span>πr<sup>3</sup>
+              </div>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><strong class="text-dark-secondary">Kısayol:</strong> Özel üçgenler: 3-4-5, 5-12-13, 8-15-17 · Ağırlık merkezi 2:1.</p>
+              <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm"><strong class="text-dark-primary">Mantık &amp; İspat:</strong> Dik üçgende yükseklik iki benzer üçgen kurar; <span class="frac"><span class="frac-num">h</span><span class="frac-den">p</span></span> = <span class="frac"><span class="frac-num">k</span><span class="frac-den">h</span></span> ⇒ h<sup>2</sup> = p·k.</p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right Side-by-Side Clean Note Sheet + Mathematical Formula Palette -->
+      <aside class="hidden lg:flex flex-col justify-between bg-dark-surface-container-low border-l border-dark-outline-variant/60 p-gutter-md gap-gutter-sm">
+        <!-- Clean Sheet Header + Page Controls + Audio Note -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-dark-primary text-title-md" aria-hidden="true">edit_note</span>
+            <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Temiz Çalışma Sayfası</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="voice-note-btn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-dark-secondary-container/25 text-dark-secondary font-mono text-mono-sm" title="Sesli not kaydet">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">mic</span>
+              <span data-design-text-token="mono-sm">01:24</span>
+            </button>
+            <button type="button" id="new-clean-sheet-btn" aria-label="Yeni temiz sayfa" class="w-7 h-7 rounded bg-dark-surface-container border border-dark-outline-variant/60 text-dark-on-surface inline-flex items-center justify-center hover:border-dark-primary">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mathematical Formula & Symbol Quick-Insert Bar -->
+        <div class="p-2 rounded-lg bg-dark-surface-container border border-dark-outline-variant/60 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between px-1">
+            <span class="font-label text-label-sm text-dark-secondary" data-design-text-token="label-sm">Matematik &amp; Formül Paleti</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="math-eval-btn" class="px-2 py-0.5 rounded bg-dark-primary-container/30 text-dark-primary font-mono text-mono-sm hover:bg-dark-primary hover:text-dark-on-primary transition-colors" title="Not defterindeki son işlemi (=) hesapla">= Hesapla</button>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant" data-design-text-token="mono-sm">LaTeX</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1">
+            <button type="button" data-insert="∫ f(x) dx" class="math-btn px-2 py-1 rounded-sm bg-dark-surface-container-high font-mono text-mono-sm text-dark-on-surface hover:text-dark-primary">∫</button>
+            <button type="button" data-insert="∑ᵢ₌₁ⁿ" class="math-btn px-2 py-1 rounded-sm bg-dark-surface-container-high font-mono text-mono-sm text-dark-on-surface hover:text-dark-primary">∑</button>
+            <button type="button" data-insert="√(a² + b²)" class="math-btn px-2 py-1 rounded-sm bg-dark-surface-container-high font-mono text-mono-sm text-dark-on-surface hover:text-dark-primary">√</button>
+            <button type="button" data-insert="lim(x→∞)" class="math-btn px-2 py-1 rounded-sm bg-dark-surface-container-high font-mono text-mono-sm text-dark-on-surface hover:text-dark-primary">lim</button>
+            <button type="button" data-insert="dy/dx" class="math-btn px-2 py-1 rounded-sm bg-dark-surface-container-high font-mono text-mono-sm text-dark-on-surface hover:text-dark-primary">dy/dx</button>
+            <button type="button" data-insert="π" class="math-btn px-2 py-1 rounded-sm bg-dark-surface-container-high font-mono text-mono-sm text-dark-on-surface hover:text-dark-primary">π</button>
+            <button type="button" data-insert="Δ" class="math-btn px-2 py-1 rounded-sm bg-dark-surface-container-high font-mono text-mono-sm text-dark-on-surface hover:text-dark-primary">Δ</button>
+            <button type="button" data-insert="θ" class="math-btn px-2 py-1 rounded-sm bg-dark-surface-container-high font-mono text-mono-sm text-dark-on-surface hover:text-dark-primary">θ</button>
+            <button type="button" data-insert="≤" class="math-btn px-2 py-1 rounded-sm bg-dark-surface-container-high font-mono text-mono-sm text-dark-on-surface hover:text-dark-primary">≤</button>
+            <button type="button" data-insert="≥" class="math-btn px-2 py-1 rounded-sm bg-dark-surface-container-high font-mono text-mono-sm text-dark-on-surface hover:text-dark-primary">≥</button>
+            <button type="button" data-insert="∞" class="math-btn px-2 py-1 rounded-sm bg-dark-surface-container-high font-mono text-mono-sm text-dark-on-surface hover:text-dark-primary">∞</button>
+            <button type="button" data-insert="→" class="math-btn px-2 py-1 rounded-sm bg-dark-surface-container-high font-mono text-mono-sm text-dark-on-surface hover:text-dark-primary">→</button>
+          </div>
+        </div>
+
+        <!-- Full-Height Clean Paper Sheet (Interactive Notes + Clippings + Drawing) -->
+        <div id="clean-sheet-box" class="flex-1 p-gutter-md rounded-lg bg-dark-surface-container paper-lined-dark card-elevated-dark border border-dark-outline-variant/60 flex flex-col justify-between gap-gutter-sm relative overflow-hidden">
+          <canvas id="clean-drawing-canvas" class="absolute inset-0 w-full h-full z-20 pointer-events-none cursor-crosshair"></canvas>
+          <div id="clean-sheet-items" class="flex flex-col gap-gutter-sm relative z-10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-sm text-dark-on-surface-variant">Çalışma Modu</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="fasikul-toggle-btn" class="px-2 py-0.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant/60 font-label text-label-sm text-dark-on-surface-variant hover:border-dark-primary" title="2 sütunlu fasikül görünümü">Fasikül</button>
+                <button type="button" id="insert-template-btn" class="px-2.5 py-0.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant/60 font-label text-label-sm text-dark-secondary hover:border-dark-secondary" title="4 Bloklu YKS Not Şablonunu Ekle">4-Blok Şablon</button>
+                <button type="button" id="clean-draw-toggle" class="px-2.5 py-0.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant/60 font-label text-label-sm text-dark-primary hover:border-dark-primary">Kalemle Çiz: Kapalı</button>
+              </div>
+            </div>
+            <!-- Bi-Directional Linked PDF Clipping Card -->
+            <button type="button" id="jump-to-q3-btn" class="w-full text-left p-2.5 rounded bg-dark-surface-container-low border border-dark-primary/30 hover:border-dark-primary transition-colors flex items-center justify-between gap-2" title="PDF üzerindeki Soru 3 konumuna odaklan">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="material-symbols-outlined text-dark-primary text-title-md shrink-0" aria-hidden="true">link</span>
+                <span class="font-body text-body-sm text-dark-on-surface truncate" data-design-text-token="body-sm">Kırpılan Alıntı · Soru 3 Tablosu</span>
+              </div>
+              <span class="font-mono text-mono-sm text-dark-primary shrink-0" data-design-text-token="mono-sm">S. 08 ↗</span>
+            </button>
+
+            <!-- Formula + Live Mini Function Plotter -->
+            <div id="formula-preview" class="p-2.5 rounded bg-dark-surface-container-low border border-dark-outline-variant/40 flex items-center justify-between gap-3">
+              <div class="flex flex-col gap-1 font-mono text-mono-sm text-dark-primary">
+                <span data-design-text-token="mono-sm">C₆H₁₂O₆ + 6O₂ → 6CO₂</span>
+                <span class="text-dark-secondary" data-design-text-token="mono-sm">f(x) = x² − 2x + 1</span>
+              </div>
+              <svg width="64" height="36" viewBox="0 0 64 36" fill="none" aria-hidden="true" class="shrink-0 rounded-sm bg-dark-surface-container border border-dark-outline-variant/40">
+                <line x1="6" y1="28" x2="58" y2="28" stroke="#3F493F" stroke-width="1"></line>
+                <line x1="32" y1="4" x2="32" y2="32" stroke="#3F493F" stroke-width="1"></line>
+                <path d="M12 8 Q32 34 52 8" stroke="#79DB8D" stroke-width="1.8" fill="none" stroke-linecap="round"></path>
+              </svg>
+            </div>
+
+            <!-- Anlık / Komut Paleti -->
+            <div id="slash-menu" hidden="" class="p-1.5 rounded-lg bg-dark-surface-container-high border border-dark-primary/40 flex flex-wrap items-center gap-1">
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant px-1">Komut:</span>
+              <button type="button" data-cmd="latex" class="slash-cmd px-2 py-0.5 rounded bg-dark-surface-container text-dark-primary font-mono text-mono-sm hover:bg-dark-primary hover:text-dark-on-primary">/latex</button>
+              <button type="button" data-cmd="gorev" class="slash-cmd px-2 py-0.5 rounded bg-dark-surface-container text-dark-secondary font-mono text-mono-sm hover:bg-dark-secondary hover:text-dark-on-secondary">/gorev [ ]</button>
+              <button type="button" data-cmd="4blok" class="slash-cmd px-2 py-0.5 rounded bg-dark-surface-container text-dark-on-surface font-mono text-mono-sm hover:border-dark-primary">/4blok</button>
+              <button type="button" data-cmd="card" class="slash-cmd px-2 py-0.5 rounded bg-dark-surface-container text-dark-tertiary font-mono text-mono-sm hover:border-dark-tertiary">/card</button>
+            </div>
+
+            <textarea id="clean-note-editor" rows="4" placeholder="Notunu yaz, / ile komut aç, [ ] ile görev ekle veya [[Konu]] bağla..." class="w-full rounded bg-dark-surface-container-low/70 border border-dark-outline-variant/40 p-2 font-handwriting text-title-md text-dark-primary placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-1 focus:ring-dark-primary">+ Nişasta &amp; Glikojen suda çözünmez! #card</textarea>
+          </div>
+
+          <!-- Compact Docked To-Do, #card & Smart Bar -->
+          <div class="relative z-10 pt-gutter-sm border-t border-dark-outline-variant/40 flex flex-wrap items-center justify-between gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="note-to-todo-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-dark-primary-container/25 border border-dark-primary/40 font-label text-label-sm text-dark-primary hover:bg-dark-primary hover:text-dark-on-primary transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_task</span>
+                <span data-design-text-token="label-sm">+ Göreve Ekle</span>
+              </button>
+              <button type="button" id="create-flashcard-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-dark-secondary-container/25 border border-dark-secondary/40 font-label text-label-sm text-dark-secondary hover:bg-dark-secondary hover:text-dark-on-secondary transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">style</span>
+                <span>#card Yap</span>
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="ai-solve-btn" class="px-2.5 py-1 rounded-full bg-dark-surface-container-high text-dark-primary font-label text-label-sm hover:opacity-90">
+                <span data-design-text-token="label-sm">Adım adım çöz</span>
+              </button>
+              <button type="button" id="ai-summary-btn" class="px-2.5 py-1 rounded-full bg-dark-surface-container-high text-dark-secondary font-label text-label-sm hover:opacity-90">
+                <span data-design-text-token="label-sm">Özet çıkar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+
+
+
+</body></html>
