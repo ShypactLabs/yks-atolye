@@ -1,5 +1,11 @@
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("desktop", {
+  startupWarning: () => ipcRenderer.invoke("app:startup-warning"),
+  onStartupWarning: (handler) => {
+    const listener = (_, value) => handler(value);
+    ipcRenderer.on("app:startup-warning", listener);
+    return () => ipcRenderer.removeListener("app:startup-warning", listener);
+  },
   copyNoteImage: (data) => ipcRenderer.invoke("note:copy-image", data),
   copyPageText: (text) => ipcRenderer.invoke("page:copy-text", text),
   tutorStart: () => ipcRenderer.invoke("tutor:start"),

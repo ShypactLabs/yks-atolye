@@ -2,7 +2,7 @@
 
 **Türkçe, yerel PDF çalışma masası ve Markdown defteri.** PDF kitabını aç, fareyle üzerinde çalış, işaretlerini tekrar için sakla ve notlarını kendi klasöründe tut.
 
-[Windows x64 sürümünü indir](../../releases/latest) · [Katkı rehberi](CONTRIBUTING.md) · [Örnek soru paketi](examples/soru-paketi.json)
+[3.9.1 beta 1 · Yeni okuyucu ve açılış düzeltmesi](../../releases/tag/v3.9.1-beta.1) · [Windows x64 kararlı sürümünü indir](../../releases/latest) · [Katkı rehberi](CONTRIBUTING.md) · [Örnek soru paketi](examples/soru-paketi.json)
 
 ![YKS Atölye’de PDF çalışma masası ve kaynak gösteren yerel belge asistanı](docs/assets/github-onizleme.png)
 
@@ -16,7 +16,7 @@ Bu ön sürümde bazı formül, analiz ve diğer yardımcı kontroller mevcut ç
 
 ## Çalışma masası ve bağlı kesitler
 
-Sol menüden çalışma masasına, PDF kütüphanesine ve defterlere geç. Çalışma masası gün planını, tekrar kuyruğunu, son PDF’leri ve not görevlerini gösterir.
+Pencere başlığındaki **Menü** ile ekranlar arasında geçiş yap. PDF açıkken **Kesiti nota al** komutunu seçip bir bölge çiz. Notun içine `- [ ] Yeniden çöz` yaz. Çalışma masasındaki görev başlığı seni aynı kesite geri götürür. Çalışma masası gün planını, tekrar kuyruğunu, son PDF’leri ve not görevlerini gösterir.
 
 ![Çalışma masasında sol menü, kaynaklar ve bağlı görevler](docs/assets/calisma-masasi-37.png)
 

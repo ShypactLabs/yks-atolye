@@ -1,12 +1,15 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import StartupBoundary from "./StartupBoundary";
 import "./style.css";
 import "./comfort.css";
 import "./studio.css";
 import "./workspace.css";
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <StartupBoundary>
+      <App />
+    </StartupBoundary>
   </React.StrictMode>,
 );

@@ -23,6 +23,7 @@ tutorService.registerTutor(ipcMain);
 require("./markdown.cjs").registerMarkdown(ipcMain, app, dialog, BrowserWindow);
 app.on("will-quit", tutorService.stopOwnedTutor);
 const fs = require("node:fs/promises");
+const { COPYFILE_EXCL } = require("node:fs").constants;
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { pathToFileURL } = require("node:url");
@@ -69,6 +70,7 @@ if (!app.requestSingleInstanceLock()) {
 app.on("second-instance", () => {
   if (win) {
     if (win.isMinimized()) win.restore();
+    win.show();
     win.focus();
   }
 });
@@ -100,9 +102,9 @@ async function baseline30() {
   await fs.mkdir(backup, { recursive: true });
   const copy = async (from, to) => {
     try {
-      await fs.copyFile(from, to);
+      await fs.copyFile(from, to, COPYFILE_EXCL);
     } catch (e) {
-      if (e.code !== "ENOENT") throw e;
+      if (e.code !== "ENOENT" && e.code !== "EEXIST") throw e;
     }
   };
   for (const name of ["notebook.json", "appearance.json", "learning.json"])
@@ -436,82 +438,135 @@ ipcMain.handle("project:restore", async () => {
   await atomic(stateFile, JSON.stringify(project.state));
   return id;
 });
-app.whenReady().then(async () => {
-  try {
-    await baseline30();
-  } catch (e) {
-    dialog.showErrorBox("YKS Atölye yedekleme", String(e.message));
+let startupWarning = "";
+ipcMain.handle("app:startup-warning", () => startupWarning);
+
+app
+  .whenReady()
+  .then(async () => {
+    const dist = path.resolve(__dirname, "../dist");
+    protocol.handle("atolye", async (request) => {
+      const url = new URL(request.url),
+        file = path.resolve(dist, "." + decodeURIComponent(url.pathname));
+      if (url.host !== "app" || !file.startsWith(dist + path.sep))
+        return new Response("Bulunamadı", { status: 404 });
+      const response = await net.fetch(pathToFileURL(file).href);
+      if (url.pathname === "/runtime/vosk-worker.js") {
+        const headers = new Headers(response.headers);
+        headers.set(
+          "Content-Security-Policy",
+          "default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self' blob: data:",
+        );
+        return new Response(response.body, {
+          status: response.status,
+          headers,
+        });
+      }
+      return response;
+    });
+    session.defaultSession.setPermissionRequestHandler(
+      (webContents, permission, callback, details) =>
+        callback(
+          webContents.getURL().startsWith("atolye://app/") &&
+            (permission === "fullscreen" ||
+              (permission === "media" &&
+                !!details.mediaTypes?.every((t) => t === "audio"))),
+        ),
+    );
+    win = new BrowserWindow({
+      width: 1500,
+      height: 980,
+      minWidth: 1050,
+      minHeight: 720,
+      backgroundColor: "#181b20",
+      titleBarStyle: "hidden",
+      titleBarOverlay: { color: "#1b1f25", symbolColor: "#d8dce5", height: 32 },
+      title: "YKS Atölye",
+      icon: path.join(__dirname, "../resources/icon.png"),
+      autoHideMenuBar: true,
+      webPreferences: {
+        preload: path.join(__dirname, "preload.cjs"),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    win.webContents.on("will-navigate", (e) => e.preventDefault());
+    const url = "atolye://app/index.html";
+    let recovering = false;
+    const recover = async () => {
+      if (recovering || !win || win.isDestroyed()) return;
+      recovering = true;
+      const { response } = await dialog.showMessageBox(win, {
+        type: "error",
+        title: "YKS Atölye",
+        message: "Çalışma alanı açılamadı.",
+        detail:
+          "PDF ve not dosyaların silinmedi. Çalışma alanını yeniden yükleyebilirsin.",
+        buttons: ["Yeniden dene", "Kapat"],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      recovering = false;
+      if (win.isDestroyed()) return;
+      if (response === 0) void win.loadURL(url).catch(recover);
+      else win.destroy();
+    };
+    win.webContents.on("render-process-gone", (_, details) => {
+      if (details.reason !== "clean-exit") void recover();
+    });
+    void win.loadURL(url).catch(recover);
+    void baseline30().catch((error) => {
+      startupWarning =
+        "İlk güvenlik yedeği oluşturulamadı. Atölye açıldı. " +
+        (error.code ? "(" + error.code + ")" : "");
+      if (!win.isDestroyed())
+        win.webContents.send("app:startup-warning", startupWarning);
+    });
+    let closing = false;
+    let closeTimer;
+    ipcMain.on("app:close-ready", async (_, success) => {
+      if (!closing) return;
+      clearTimeout(closeTimer);
+      if (!success) {
+        closing = false;
+        return;
+      }
+      await Promise.all([
+        saves.catch(() => {}),
+        appearanceWrites.catch(() => {}),
+        notebookWrites.catch(() => {}),
+      ]);
+      win.destroy();
+    });
+    win.on("close", (e) => {
+      if (win.webContents.isCrashed()) return;
+      e.preventDefault();
+      if (!closing) {
+        closing = true;
+        win.webContents.send("app:closing");
+        closeTimer = setTimeout(async () => {
+          if (!closing || win.isDestroyed()) return;
+          const { response } = await dialog.showMessageBox(win, {
+            type: "warning",
+            title: "YKS Atölye",
+            message: "Uygulama kaydetme yanıtı vermedi.",
+            detail: "Son düzenlemeler henüz kaydedilmemiş olabilir.",
+            buttons: ["Açık tut", "Yine de kapat"],
+            defaultId: 0,
+            cancelId: 0,
+          });
+          if (!closing || win.isDestroyed()) return;
+          if (response === 1) win.destroy();
+          else closing = false;
+        }, 8000);
+        closeTimer.unref();
+      }
+    });
+  })
+  .catch((error) => {
+    dialog.showErrorBox("YKS Atölye açılamadı", String(error.message));
     app.quit();
-    return;
-  }
-  const dist = path.resolve(__dirname, "../dist");
-  protocol.handle("atolye", async (request) => {
-    const url = new URL(request.url),
-      file = path.resolve(dist, "." + decodeURIComponent(url.pathname));
-    if (url.host !== "app" || !file.startsWith(dist + path.sep))
-      return new Response("Bulunamadı", { status: 404 });
-    const response = await net.fetch(pathToFileURL(file).href);
-    if (url.pathname === "/runtime/vosk-worker.js") {
-      const headers = new Headers(response.headers);
-      headers.set(
-        "Content-Security-Policy",
-        "default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self' blob: data:",
-      );
-      return new Response(response.body, { status: response.status, headers });
-    }
-    return response;
   });
-  session.defaultSession.setPermissionRequestHandler(
-    (webContents, permission, callback, details) =>
-      callback(
-        webContents.getURL().startsWith("atolye://app/") &&
-          (permission === "fullscreen" ||
-            (permission === "media" &&
-              !!details.mediaTypes?.every((t) => t === "audio"))),
-      ),
-  );
-  win = new BrowserWindow({
-    width: 1500,
-    height: 980,
-    minWidth: 1050,
-    minHeight: 720,
-    backgroundColor: "#181b20",
-    titleBarStyle: "hidden",
-    titleBarOverlay: { color: "#1b1f25", symbolColor: "#d8dce5", height: 32 },
-    title: "YKS Atölye",
-    icon: path.join(__dirname, "../resources/icon.png"),
-    autoHideMenuBar: true,
-    webPreferences: {
-      preload: path.join(__dirname, "preload.cjs"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
-  });
-  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  win.webContents.on("will-navigate", (e) => e.preventDefault());
-  win.loadURL("atolye://app/index.html");
-  let closing = false;
-  ipcMain.on("app:close-ready", async (_, success) => {
-    if (!closing) return;
-    if (!success) {
-      closing = false;
-      return;
-    }
-    await Promise.all([
-      saves.catch(() => {}),
-      appearanceWrites.catch(() => {}),
-      notebookWrites.catch(() => {}),
-    ]);
-    win.destroy();
-  });
-  win.on("close", (e) => {
-    if (win.webContents.isCrashed()) return;
-    e.preventDefault();
-    if (!closing) {
-      closing = true;
-      win.webContents.send("app:closing");
-    }
-  });
-});
 app.on("window-all-closed", () => app.quit());

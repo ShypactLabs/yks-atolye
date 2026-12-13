@@ -10,6 +10,8 @@ const { join, resolve } = require("node:path");
   });
   try {
     const win = await app.firstWindow();
+    const menu = () => win.locator(".screen-menu summary").click();
+    await menu();
     await win
       .getByRole("button", { name: "PDF kütüphanesi", exact: true })
       .click();
@@ -17,14 +19,20 @@ const { join, resolve } = require("node:path");
       "title",
       "PDF kütüphanesi",
     );
+    await menu();
     await win
       .getByRole("button", { name: "Çalışma masası", exact: true })
       .click();
+    await menu();
     await win.getByRole("button", { name: "Özgün örnek PDF’yi aç" }).click();
-    const canvas = win.getByLabel("Çizim alanı");
+    const reader = win.frameLocator(".stitch-workspace iframe");
+    const canvas = reader.getByLabel("Çizim alanı");
     await expect(canvas).toBeVisible();
-    await expect(win.locator(".rendering")).toHaveCount(0);
-    await win.getByRole("button", { name: "Kes", exact: true }).click();
+    await expect(reader.locator(".rendering")).toHaveCount(0);
+    await menu();
+    await win
+      .getByRole("button", { name: "Kesiti nota al", exact: true })
+      .click();
     const bounds = await canvas.boundingBox();
     await win.mouse.move(bounds.x + 90, bounds.y + 215);
     await win.mouse.down();
@@ -36,11 +44,14 @@ const { join, resolve } = require("node:path");
     await win
       .getByRole("button", { name: "PDF kesitini kaynağında aç" })
       .click();
-    const anchor = win.getByRole("button", { name: /Bağlı PDF kesiti/ });
+    const anchor = reader.getByRole("button", { name: /Bağlı PDF kesiti/ });
     await expect(anchor).toBeInViewport();
     const rect = await anchor.boundingBox();
     expect(rect.width).toBeGreaterThan(20);
-    await win.getByRole("button", { name: "Bugün", exact: true }).click();
+    await menu();
+    await win
+      .getByRole("button", { name: "Çalışma masası", exact: true })
+      .click();
     await win
       .frameLocator(".stitch-workspace iframe")
       .getByRole("button", { name: /Bu kesiti yeniden çöz/ })

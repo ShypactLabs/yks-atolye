@@ -176,6 +176,8 @@ export type TutorReply = {
   equation: string;
 };
 export interface Desktop {
+  startupWarning(): Promise<string>;
+  onStartupWarning(handler: (message: string) => void): () => void;
   copyNoteImage(data: string): Promise<void>;
   copyPageText(text: string): Promise<void>;
   tutorStart(): Promise<string[]>;

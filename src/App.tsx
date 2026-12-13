@@ -222,6 +222,21 @@ export default function App() {
   const tutorEpoch = useRef(0);
   const learningFlush = useRef(learning.flush);
   learningFlush.current = learning.flush;
+  useEffect(() => {
+    let active = true;
+    const desktop = window.desktop;
+    const unsubscribe = desktop?.onStartupWarning(notify);
+    void desktop
+      ?.startupWarning()
+      .then((value) => {
+        if (active && value) notify(value);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [notify]);
   const loadLibrary = useCallback(async () => {
     if (window.desktop) setLibrary(await window.desktop.list());
   }, []);
@@ -334,6 +349,8 @@ export default function App() {
         latestSaved.current = "";
         setPdf(next);
         setDoc(data.meta);
+        setStudioScreen("pdf");
+        setTodayOpen(true);
         setState(restored);
         setHistoryVersion((v) => v + 1);
         stopDocumentJob();
@@ -960,7 +977,10 @@ export default function App() {
   const actualSize = tool === "highlighter" ? highlightSize : penSize;
   const sizeCallback = useCallback((s: [number, number]) => setPageSize(s), []);
   const desk = useStudyDesk({
-    showPdf: () => setTodayOpen(false),
+    showPdf: () => {
+      setStudioScreen("pdf");
+      setTodayOpen(true);
+    },
     pdf,
     doc,
     state,
@@ -1004,7 +1024,8 @@ export default function App() {
     }
     if (current.current.doc?.id !== id) return false;
     if (page) go(page);
-    setTodayOpen(false);
+    setStudioScreen("pdf");
+    setTodayOpen(true);
     return true;
   };
   const startTodayTask = async (id: string) => {
@@ -1212,6 +1233,24 @@ export default function App() {
     },
     duplicate: desk.duplicate,
   };
+  const [hiddenLayers, setHiddenLayers] = useState<string[]>([]);
+  const [tape, setTape] = useState(false);
+  const readerActive = todayOpen && studioScreen === "pdf";
+  useEffect(() => {
+    if (!readerActive) {
+      setHiddenLayers([]);
+      setTape(false);
+    }
+  }, [readerActive]);
+  const mask = readerActive && tape && tool === "rect";
+  const hiddenMark = (m: Mark) =>
+    hiddenLayers.includes(
+      m.tool === "highlighter"
+        ? "layer-highlights"
+        : m.tool === "rect" && m.fillOpacity === 1 && m.fill === "#315543"
+          ? "layer-tapes"
+          : "layer-drawings",
+    );
   const renderPdfBoard = (width: number) =>
     doc && pdf ? (
       <PageCanvas
@@ -1220,7 +1259,11 @@ export default function App() {
         page={state.page}
         width={width}
         zoom={state.zoom}
-        marks={page.marks}
+        marks={
+          readerActive && hiddenLayers.length
+            ? page.marks.filter((m) => !hiddenMark(m))
+            : page.marks
+        }
         layer={state.markLayer}
         isolateLayer={state.isolateLayer}
         tool={tool}
@@ -1231,8 +1274,8 @@ export default function App() {
         pressure={pressure}
         night={appearance.paper === "night"}
         dash={desk.dash}
-        fill={desk.fill ? actualColor : undefined}
-        fillOpacity={0.18}
+        fill={mask ? "#315543" : desk.fill ? actualColor : undefined}
+        fillOpacity={mask ? 1 : 0.18}
         smart={desk.smart}
         sourceRegion={
           desk.sourceRegion?.docId === doc.id &&
@@ -1259,7 +1302,20 @@ export default function App() {
         questions={desk.pageQuestions}
         activeQuestion={desk.study.active}
         onQuestion={desk.focusQuestion}
-        onCommit={commit}
+        onCommit={
+          readerActive && hiddenLayers.length
+            ? (next) => {
+                const byId = new Map(next.map((m) => [m.id, m]));
+                const kept = page.marks.flatMap((m) => {
+                  if (hiddenMark(m)) return [m];
+                  const found = byId.get(m.id);
+                  byId.delete(m.id);
+                  return found ? [found] : [];
+                });
+                commit([...kept, ...byId.values()]);
+              }
+            : commit
+        }
         onInk={desk.onInk}
         onInkStart={desk.onInkStart}
         onAnswerInk={desk.answerInk}
@@ -1313,90 +1369,92 @@ export default function App() {
           e.target.value = "";
         }}
       />
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-icon">
-            <BookOpen size={23} />
-          </span>
-          <div>
-            atölye<span>YKS ÇALIŞMA MASASI</span>
+      {doc && pdf && !todayOpen && (
+        <header className="topbar">
+          <div className="brand">
+            <span className="brand-icon">
+              <BookOpen size={23} />
+            </span>
+            <div>
+              atölye<span>YKS ÇALIŞMA MASASI</span>
+            </div>
+            <span className="personal-tag">kişisel</span>
           </div>
-          <span className="personal-tag">kişisel</span>
-        </div>
-        <div className="document-title">
-          {doc ? (
-            <>
-              <FileText size={16} />
-              <span>{doc.name}</span>
-              <span className="saved">
-                <Check size={13} />
-                {saveStatus}
-              </span>
-            </>
-          ) : (
-            <span className="muted">Çalışma masası</span>
-          )}
-        </div>
-        <div className="top-actions">
-          {doc && (
-            <button
-              className="button secondary"
-              onClick={() => {
-                setStudioScreen("masa");
-                setTodayOpen((v) => !v);
-              }}
-            >
-              {todayOpen ? "PDF’ye dön" : "Bugün"}
-            </button>
-          )}
+          <div className="document-title">
+            {doc ? (
+              <>
+                <FileText size={16} />
+                <span>{doc.name}</span>
+                <span className="saved">
+                  <Check size={13} />
+                  {saveStatus}
+                </span>
+              </>
+            ) : (
+              <span className="muted">Çalışma masası</span>
+            )}
+          </div>
+          <div className="top-actions">
+            {doc && (
+              <button
+                className="button secondary"
+                onClick={() => {
+                  setStudioScreen("masa");
+                  setTodayOpen((v) => !v);
+                }}
+              >
+                {todayOpen ? "PDF’ye dön" : "Bugün"}
+              </button>
+            )}
 
-          <button
-            className="button secondary"
-            onClick={() => setLearningOpen(true)}
-          >
-            <BookOpen size={16} /> Öğrenme
-          </button>
-          {!doc && (
             <button
               className="button secondary"
-              onClick={() => {
-                desk.setOpen((v) => !v);
-                desk.setTab("notes");
-              }}
+              onClick={() => setLearningOpen(true)}
             >
-              <BookOpen size={16} /> Defter
+              <BookOpen size={16} /> Öğrenme
             </button>
-          )}
-          <Button
-            icon={Moon}
-            label="Görünüm ve okuma ayarları"
-            caption="Görünüm"
-            onClick={() => setComfortOpen(true)}
-            active={comfortOpen}
-          />
-          <Button
-            icon={HelpCircle}
-            label="Kısayollar ve yardım"
-            onClick={() => setHelp(true)}
-          />
-          <button
-            className="button secondary"
-            disabled={busy}
-            onClick={importPdf}
-          >
-            <Plus size={16} /> PDF aç
-          </button>
-          {doc && (
+            {!doc && (
+              <button
+                className="button secondary"
+                onClick={() => {
+                  desk.setOpen((v) => !v);
+                  desk.setTab("notes");
+                }}
+              >
+                <BookOpen size={16} /> Defter
+              </button>
+            )}
+            <Button
+              icon={Moon}
+              label="Görünüm ve okuma ayarları"
+              caption="Görünüm"
+              onClick={() => setComfortOpen(true)}
+              active={comfortOpen}
+            />
+            <Button
+              icon={HelpCircle}
+              label="Kısayollar ve yardım"
+              onClick={() => setHelp(true)}
+            />
             <button
-              className="button primary"
-              onClick={exportPdf}
+              className="button secondary"
               disabled={busy}
+              onClick={importPdf}
             >
-              <Download size={16} /> PDF dışa aktar
+              <Plus size={16} /> PDF aç
             </button>
-          )}
-        </div>
-      </header>
+            {doc && (
+              <button
+                className="button primary"
+                onClick={exportPdf}
+                disabled={busy}
+              >
+                <Download size={16} /> PDF dışa aktar
+              </button>
+            )}
+          </div>
+        </header>
+      )}
       {!doc || !pdf || todayOpen ? (
         <StitchWorkspace
           screen={studioScreen}
@@ -1404,6 +1462,7 @@ export default function App() {
           library={library}
           cards={desk.cards}
           learning={learning}
+          reviewCard={desk.patchCard}
           notify={notify}
           answer={desk.answer}
           nextQuestion={() => desk.next()}
@@ -1438,8 +1497,33 @@ export default function App() {
           pdfCount={state.pageCount}
           changePage={go}
           pdfBoard={renderPdfBoard(650)}
+          locked={tutorLocked}
+          layerChange={(id, show) =>
+            setHiddenLayers((old) =>
+              show ? old.filter((v) => v !== id) : [...old, id],
+            )
+          }
+          zoom={state.zoom}
+          zoomBy={(delta) =>
+            setState((old) => ({
+              ...old,
+              zoom: Math.min(4, Math.max(0.2, old.zoom + delta)),
+            }))
+          }
+          penColor={actualColor}
+          colorChange={tool === "highlighter" ? setHighlightColor : setColor}
+          bookmark={() => {
+            updatePage({ flag: page.flag === "review" ? "" : "review" });
+            notify(
+              page.flag === "review" ? "Yer imi kaldırıldı" : "Yer imi eklendi",
+            );
+          }}
+
           pdfTool={(value) => {
-            if (value === "formula") desk.setFormula("math");
+            if (value !== "formula") setTape(value === "tape");
+            if (value === "tape") setTool("rect");
+            else if (value === "formula") desk.setFormula("math");
+            else if (value === "clip") setTool("clip");
             else if (value === "ruler") setTool("line");
             else if (value === "shape") setTool("triangle");
             else if (["select", "pen", "highlighter", "eraser"].includes(value))
@@ -1459,9 +1543,7 @@ export default function App() {
             desk.makeCard({ title, body: "- [ ] " + title, tags: tag }, false)
           }
           editNote={(id, body) => desk.patchCard(id, { body })}
-          importFile={(file) =>
-            void ingestFile(file).then(() => setTodayOpen(false))
-          }
+          importFile={(file) => void ingestFile(file)}
           action={(action) => {
             switch (action) {
               case "import":
@@ -1505,7 +1587,6 @@ export default function App() {
                 break;
               case "demo":
                 void sample();
-                setTodayOpen(false);
                 break;
             }
           }}

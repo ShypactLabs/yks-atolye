@@ -29,6 +29,7 @@ const { PDFDocument } = require("pdf-lib");
       "Ayarlar ve kısayollar",
       "Açılış",
     ]) {
+      await page.locator(".screen-menu summary").click();
       await screens.getByRole("button", { name, exact: true }).click();
       await expect(page.locator(".stitch-workspace iframe")).toHaveAttribute(
         "title",
@@ -43,6 +44,7 @@ const { PDFDocument } = require("pdf-lib");
         )
         .toBeGreaterThan(0);
     }
+    await page.locator(".screen-menu summary").click();
     await screens
       .getByRole("button", { name: "Çalışma masası", exact: true })
       .click();
@@ -51,6 +53,7 @@ const { PDFDocument } = require("pdf-lib");
     await expect(
       frame.getByRole("checkbox", { name: "Canlı görev testi" }),
     ).toBeVisible();
+    await page.locator(".screen-menu summary").click();
     await screens
       .getByRole("button", { name: "Günlük hedefler", exact: true })
       .click();
@@ -64,6 +67,7 @@ const { PDFDocument } = require("pdf-lib");
     await expect(
       frame.getByRole("checkbox", { name: "Canlı görev testi" }),
     ).toHaveCount(0);
+    await page.locator(".screen-menu summary").click();
     await screens
       .getByRole("button", { name: "Soru ve Pomodoro", exact: true })
       .click();
@@ -73,6 +77,7 @@ const { PDFDocument } = require("pdf-lib");
     await expect(frame.locator("#timer-btn-label")).toHaveText("Durdur");
     await frame.locator("#timer-reset").click();
     await expect(frame.locator("#timer-btn-label")).toHaveText("Başlat");
+    await page.locator(".screen-menu summary").click();
     await screens
       .getByRole("button", { name: "Sayfa düzenleyici", exact: true })
       .click();
@@ -116,22 +121,46 @@ const { PDFDocument } = require("pdf-lib");
     await expect(
       frame.getByRole("checkbox", { name: "Canlı görev testi" }),
     ).toBeChecked();
+    await page.locator(".screen-menu summary").click();
     await screens
       .getByRole("button", { name: "Özgün örnek PDF’yi aç", exact: true })
-      .click();
-    await expect(page.getByLabel("Çizim alanı")).toBeVisible();
-    await page.getByRole("button", { name: "Bugün", exact: true }).click();
-    await screens
-      .getByRole("button", { name: "PDF ve not", exact: true })
       .click();
     const board = frame.getByLabel("Çizim alanı");
     await expect(board).toBeVisible();
     await expect(frame.locator(".rendering")).toHaveCount(0);
+    await expect(page.locator(".topbar")).toHaveCount(0);
+    await frame.locator('[data-color="#FFB77D"]').click();
+    await expect(frame.locator('[data-color="#FFB77D"]')).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await frame.locator('[aria-label="Yakınlaştır"]').click();
+    await expect(
+      frame.locator('[aria-label="Yakınlaştır"] >> xpath=..'),
+    ).toContainText("%115");
+    await frame.locator('[aria-label="Uzaklaştır"]').click();
+    await frame.locator("#focus-mode-btn").click();
+    await expect(frame.locator("#workspace-grid")).toHaveClass(/focus/);
+    await frame.locator("#focus-mode-btn").click();
+    await frame.locator("#atlas-search").fill("sin²");
+    await expect(frame.locator(".atlas-card:visible")).toHaveCount(1);
+    await frame.locator(".atlas-card:visible .insert-formula-btn").click();
+    await expect(frame.locator("#clean-note-editor")).toHaveValue(/sin²/);
+    await frame.locator("#clean-note-editor").fill("√(25)+3=");
+    await frame.locator("#math-eval-btn").click();
+    await expect(frame.locator("#clean-note-editor")).toHaveValue(
+      "√(25)+3 = 8",
+    );
+    await frame.locator("#layers-btn").click();
+    await frame.locator("#layer-highlights").uncheck();
+    await frame.locator("#layers-btn").click();
+    await board.scrollIntoViewIfNeeded();
     const box = await board.boundingBox();
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
     await page.mouse.move(box.x + 160, box.y + 125, { steps: 15 });
     await page.mouse.up();
+    await page.locator(".screen-menu summary").click();
     await page
       .getByRole("button", {
         name: "Canlı PDF çalışma alanını aç",

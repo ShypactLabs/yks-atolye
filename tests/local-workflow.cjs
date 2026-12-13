@@ -89,6 +89,13 @@ const { syncFolder } = require("../electron/markdown.cjs");
     await window
       .locator('input[type=file][accept*="pdf"]:not([multiple])')
       .setInputFiles(fixture);
+    await expect(
+      window.frameLocator(".stitch-workspace iframe").getByLabel("Çizim alanı"),
+    ).toBeVisible();
+    await window.locator(".screen-menu summary").click();
+    await window
+      .getByRole("button", { name: "Canlı PDF çalışma alanını aç" })
+      .click();
     await expect(window.getByLabel("Çizim alanı")).toBeVisible();
     const search = window.getByLabel("PDF içinde ara");
     await search.fill("Mitokondri");
