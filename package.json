@@ -1,6 +1,6 @@
 {
   "name": "yks-atolye",
-  "version": "3.9.2-beta.1",
+  "version": "4.0.0-beta.1",
   "description": "Fare ile hassas PDF çalışma masası",
   "main": "electron/main.cjs",
   "author": {
@@ -13,6 +13,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "start": "electron .",
+    "test:reader": "node tests/yaprak.cjs",
     "test": "vitest run tests/core.test.ts",
     "test:desktop": "node tests/desktop.cjs",
     "test:comfort": "node tests/comfort.cjs",
@@ -72,9 +73,9 @@
   "build": {
     "beforeBuild": "scripts/before-build.cjs",
     "appId": "local.yks.atolye",
-    "productName": "YKS Atölye",
+    "productName": "Yaprak",
     "directories": {
-      "output": "release/yks-3.9.2-beta.1",
+      "output": "release/yaprak-4",
       "app": "build-app"
     },
     "files": [
@@ -87,9 +88,8 @@
     ],
     "win": {
       "icon": "resources/icon.ico",
-      "signExecutable": false,
       "target": "portable",
-      "artifactName": "yks-atolye.${ext}"
+      "artifactName": "Yaprak.${ext}"
     },
     "compression": "normal",
     "portable": {

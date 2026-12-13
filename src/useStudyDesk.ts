@@ -198,6 +198,7 @@ export function useStudyDesk(args: Args) {
   const voiceGeneration = useRef(0);
   notes.current = cards;
   const markdown = useMarkdownFolder(notesReady, cards, setCards);
+  const savedCards = useRef<NoteCard[]>([]);
   const ready = useRef(notesReady);
   ready.current = notesReady;
   const notesPending = useRef<Promise<unknown>>(Promise.resolve()),
@@ -223,6 +224,7 @@ export function useStudyDesk(args: Args) {
       ?.getNotebook()
       .then((data) => {
         if (!dead) {
+          savedCards.current = data;
           setCards(data);
           setNotesReady(true);
         }
@@ -235,20 +237,16 @@ export function useStudyDesk(args: Args) {
   }, []);
   const flush = async () => {
     if (!ready.current || !window.desktop) return;
-    await notesPending.current.catch(() => {});
-    await window.desktop.saveNotebook(notes.current);
+    const snapshot = notes.current;
+    const job = notesPending.current
+      .catch(() => {})
+      .then(async () => {
+        await window.desktop!.saveNotebook(snapshot);
+        savedCards.current = snapshot;
+      });
+    notesPending.current = job;
+    await job;
   };
-  useEffect(() => {
-    if (!notesReady) return;
-    const timer = setTimeout(() => {
-      notesPending.current =
-        window.desktop
-          ?.saveNotebook(cards)
-          .catch((e) => args.notify("Defter kaydedilemedi: " + e.message)) ||
-        Promise.resolve();
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [cards, notesReady]);
   useEffect(() => {
     setSelected(null);
     setPendingStamp(null);
@@ -454,6 +452,8 @@ export function useStudyDesk(args: Args) {
   };
   useEffect(() => {
     if (
+      !open ||
+      tab !== "questions" ||
       !study.autoQuestions ||
       !args.pdf ||
       !args.doc ||
@@ -469,6 +469,8 @@ export function useStudyDesk(args: Args) {
     args.doc?.id,
     args.state.page,
     study.mode,
+    open,
+    tab,
     study.autoQuestions,
     study.questions.length,
     study.verifiedScans,
@@ -1848,6 +1850,7 @@ export function useStudyDesk(args: Args) {
     clearSourceRegion: () => setSourceRegion(null),
     backupNotes,
     restoreNotes,
+    notesDirty: () => ready.current && notes.current !== savedCards.current,
     flush,
   };
 }

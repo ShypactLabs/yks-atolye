@@ -15,9 +15,7 @@ export function useLearning(notify: (message: string) => void) {
     limit: number;
   } | null>(null);
   const [now, setNow] = useState(Date.now());
-  const pendingSave = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
+  const saved = useRef(data);
   const current = useRef(data),
     timer = useRef(running),
     loaded = useRef(ready);
@@ -34,7 +32,10 @@ export function useLearning(notify: (message: string) => void) {
           throw new Error(
             "Bu öğrenme verisi daha yeni bir sürüm gerektiriyor.",
           );
-        if (value) set({ ...emptyLearning(), ...value });
+        if (value) {
+          saved.current = { ...emptyLearning(), ...value };
+          set(saved.current);
+        }
         setReady(true);
       })
       .catch((e) => notify("Öğrenme açılmadı. " + e.message));
@@ -43,7 +44,7 @@ export function useLearning(notify: (message: string) => void) {
     };
   }, []);
   const flush = async () => {
-    clearTimeout(pendingSave.current);
+    const snapshot = current.current;
     if (loaded.current && window.desktop) {
       const active = timer.current,
         t = Date.now();
@@ -66,19 +67,9 @@ export function useLearning(notify: (message: string) => void) {
             }
           : current.current,
       );
+      saved.current = snapshot;
     }
   };
-  useEffect(() => {
-    if (!ready) return;
-    pendingSave.current = setTimeout(
-      () =>
-        window.desktop
-          ?.saveLearning(data)
-          .catch((e) => notify("Öğrenme kaydedilemedi. " + e.message)),
-      350,
-    );
-    return () => clearTimeout(pendingSave.current);
-  }, [data, ready]);
   const stop = () => {
     const active = timer.current;
     if (!active) return;
@@ -132,6 +123,8 @@ export function useLearning(notify: (message: string) => void) {
     data,
     set,
     ready,
+    dirty: () =>
+      loaded.current && (saved.current !== current.current || !!timer.current),
     flush,
     running,
     now,

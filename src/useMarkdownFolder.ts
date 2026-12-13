@@ -94,15 +94,6 @@ export function useMarkdownFolder(
       live = false;
     };
   }, []);
-  useEffect(() => {
-    if (!ready || !folder) return;
-    const timer = setTimeout(() => void sync(), 700);
-    const poll = setInterval(() => void sync(), 6000);
-    return () => {
-      clearTimeout(timer);
-      clearInterval(poll);
-    };
-  }, [ready, folder, cards]);
   const choose = async () => {
     try {
       const chosen = (await window.desktop?.chooseMarkdownFolder()) ?? null;

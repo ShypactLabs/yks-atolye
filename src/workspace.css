@@ -824,3 +824,300 @@
   background: #79db8d;
   color: #102516;
 }
+
+.leaf,
+.leaf-body,
+.leaf-empty {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+.leaf {
+  flex-direction: column;
+  color: #e3ece5;
+  background: #17201b;
+  font:
+    14px "Segoe UI",
+    sans-serif;
+}
+.leaf-empty {
+  justify-content: center;
+  align-items: center;
+  color: #94e8ab;
+}
+.leaf-top,
+.leaf-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 14px;
+  overflow: auto;
+  white-space: nowrap;
+  border-bottom: 1px solid #314139;
+  scrollbar-width: thin;
+}
+.leaf-top strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 90px;
+  max-width: 40vw;
+}
+.leaf-top i {
+  flex: 1;
+}
+.leaf small {
+  color: #b9c9be;
+  margin: 0 6px;
+}
+.leaf button,
+.leaf select {
+  color: inherit;
+  padding: 6px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  flex-shrink: 0;
+}
+.leaf button:hover,
+.leaf select {
+  background: #2c3a30;
+}
+.leaf button[aria-pressed="true"] {
+  background: #88dfa2;
+  color: #153320;
+}
+.leaf-tools {
+  background: #1c2921;
+  justify-content: safe center;
+}
+.leaf-tools b {
+  border-left: 1px solid #405348;
+  height: 20px;
+  margin: 0 6px;
+}
+.leaf-tools span {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #ffffff50;
+}
+.leaf-tools input[type="color"] {
+  width: 28px;
+  height: 27px;
+  border: 0;
+  background: transparent;
+}
+.leaf-tools input[type="range"] {
+  width: 88px;
+  accent-color: #88dfa2;
+}
+.leaf-body > aside {
+  width: 222px;
+  overflow: auto;
+  flex: none;
+  padding: 12px;
+  border-right: 1px solid #314139;
+  scrollbar-width: thin;
+}
+.leaf .workspace {
+  padding: 18px;
+  min-height: 0;
+}
+.leaf .studio-search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.leaf .studio-search input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+}
+.leaf .studio-search button {
+  border: 1px solid #374e3d;
+  font-size: 13px;
+}
+.leaf .studio-thumbs {
+  max-height: none;
+  overflow: visible;
+}
+.leaf .studio-thumbs button {
+  flex-direction: column;
+}
+.leaf .leaf-notes {
+  width: clamp(250px, 24vw, 390px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.leaf-notes textarea {
+  flex: 1;
+  resize: none;
+  min-height: 110px;
+  font:
+    16px/1.6 "Segoe UI",
+    sans-serif;
+  background: #101914;
+  color: #ecf5ee;
+  padding: 14px;
+  border: 1px solid #384d40;
+  border-radius: 10px;
+}
+.leaf-layers {
+  padding: 8px;
+  text-align: center;
+}
+.leaf-layers label {
+  margin: 0 8px;
+}
+.leaf .live-layer,
+.leaf .ink-layer {
+  mix-blend-mode: normal;
+  background: transparent;
+}
+
+.leaf-tabs {
+  position: absolute;
+  left: 215px;
+  display: flex;
+  gap: 5px;
+  -webkit-app-region: no-drag;
+  max-width: calc(100vw - 380px);
+  overflow: auto;
+}
+.leaf-tabs button {
+  font: 12px "Segoe UI";
+  color: #cbddcf;
+  padding: 4px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.leaf-tabs button:hover,
+.leaf-tabs [aria-pressed="true"] {
+  background: #294737;
+  color: #a3f5b8;
+}
+.app[data-theme="sand"] .leaf,
+.app[data-theme="sand"] .leaf-tools,
+.app[data-theme="sand"] .leaf select {
+  background: #f1f7ef;
+  color: #183021;
+}
+.app[data-theme="sand"] .leaf small {
+  color: #435646;
+}
+.app[data-theme="sand"] .leaf .studio-search {
+  color: #22382a;
+}
+.app[data-theme="sand"] .leaf button:hover {
+  background: #aedfc1;
+}
+
+.leaf-notes textarea[data-pattern="0"] {
+  background-image: radial-gradient(#38523e 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.leaf-notes textarea[data-pattern="1"] {
+  background-image:
+    linear-gradient(#283b2b 1px, transparent 1px),
+    linear-gradient(90deg, #283b2b 1px, transparent 1px);
+  background-size: 25.6px 25.6px;
+}
+.leaf-notes textarea[data-pattern="2"] {
+  background-image: linear-gradient(#304734 1px, transparent 1px);
+  background-size: 100% 25.6px;
+  background-position: 0 14px;
+}
+.studio-expression .field-label {
+  display: grid;
+  gap: 10px;
+  color: #cbdece;
+  font-size: 14px;
+}
+.studio-expression textarea {
+  font:
+    16px/1.55 "Segoe UI",
+    sans-serif;
+  min-height: 135px;
+  resize: vertical;
+  background: #101914;
+  color: #e6f4e9;
+  padding: 12px;
+  border-radius: 9px;
+}
+.studio-expression .formula-preview {
+  padding: 16px;
+  background: #101914;
+  color: #e3f4e4;
+  overflow: auto;
+  min-height: 80px;
+}
+.studio-expression .formula-preview svg {
+  max-width: 100%;
+  height: auto;
+}
+.studio-expression .template-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.studio-expression .template-list button {
+  padding: 5px 9px;
+  background: #24392c;
+  color: #cbdece;
+  border-radius: 6px;
+}
+
+.leaf-top .leaf-page {
+  width: 54px;
+  background: #314439;
+  color: #effff2;
+  border: 1px solid #456550;
+  border-radius: 7px;
+  padding: 5px;
+  text-align: center;
+  appearance: textfield;
+}
+.leaf-page::-webkit-inner-spin-button {
+  display: none;
+}
+.leaf-advanced summary {
+  cursor: pointer;
+  color: inherit;
+  padding: 5px 0;
+}
+.leaf-advanced[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.leaf-advanced .pdf-ask {
+  width: 100%;
+  margin-top: 6px;
+}
+.leaf .studio-thumbs {
+  margin-top: 6px;
+}
+.leaf .studio-search .search-box {
+  width: 100%;
+  min-width: 0;
+}
+.leaf .studio-search .search-box input {
+  flex: 1;
+}
+.leaf .studio-search .search-box button {
+  width: 28px;
+  padding: 3px;
+}
+.leaf .studio-search .thumbnail canvas {
+  pointer-events: none;
+}
+.leaf .leaf-tools:has([aria-label="Silgi"][aria-pressed="true"]) input,
+.leaf .leaf-tools:has([aria-label="Silgi"][aria-pressed="true"]) small,
+.leaf
+  .leaf-tools:has([aria-label="Silgi"][aria-pressed="true"])
+  button[aria-label^="#"] {
+  display: none;
+}

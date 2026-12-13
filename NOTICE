@@ -8,3 +8,8 @@ Group: https://github.com/ShypactLabs
 SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 Preserve applicable notices and licensing terms when redistributing.
 Third-party components retain their own notices and licenses.
+
+Ambient audio from Moodist (remvze), embedded for use in the focus timer.
+https://github.com/remvze/moodist/tree/main/public/sounds
+rain/light-rain.mp3 and animals/birds.mp3
+Third-party recordings remain under their own licenses (Pixabay Content License or CC0 as described by Moodist), outside this project's software license.

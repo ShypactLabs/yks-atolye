@@ -6,7 +6,7 @@ const { chromium } = require("@playwright/test");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 (async () => {
   const file = resolve(
-    process.argv[2] || "release/yks-3.9.2-beta.1/yks-atolye.exe",
+    process.argv[2] || "release/yaprak-4/Yaprak.exe",
   );
   let last = 0,
     stable = false;
@@ -52,7 +52,6 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
       .getByRole("button", { name: "Özgün örnek PDF’yi aç", exact: true })
       .click();
     await page
-      .frameLocator(".stitch-workspace iframe")
       .getByLabel("Çizim alanı")
       .waitFor();
     console.log(

@@ -1,12 +1,6 @@
-import {
-  voiceCapture,
-  ambient,
-  bindSheet,
-  updateMetrics,
-} from "./studioActivity";
-import { numericFormula } from "./liveFormula";
+import { ambient, updateMetrics } from "./studioActivity";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { Reader } from "./Reader";
 import { bindFormulaLab } from "./studioFormulaLab";
 import { scheduleReview } from "./study";
 import type { Meta, NoteCard } from "./types";
@@ -21,8 +15,8 @@ export const screens = {
   masa: "Çalışma masası",
   kutuphane: "PDF kütüphanesi",
   pdf: "PDF ve not",
-  pomodoro: "Soru ve Pomodoro",
-  hedefler: "Günlük hedefler",
+  pomodoro: "Pomodoro",
+  hedefler: "Görevler",
   analiz: "Konu ve PDF analizi",
   duzenleyici: "Sayfa düzenleyici",
   formuller: "Formül ve ispat defteri",
@@ -39,7 +33,13 @@ type Action =
   | "notebook"
   | "solve"
   | "ocr";
-type Props = {
+export type Props = {
+  themeDark: boolean;
+  switchTheme: () => void;
+  workspaceRef: React.Ref<HTMLDivElement>;
+  activeTool: string;
+  dirty: boolean;
+  save: () => void;
   screen: StudioScreen;
   navigate: (screen: StudioScreen) => void;
   library: Meta[];
@@ -52,9 +52,6 @@ type Props = {
   importFile: (file: File) => void;
   openScan: (file: File) => Promise<void>;
   notify: (text: string) => void;
-  answer: (value: string) => void;
-  nextQuestion: () => void;
-  question?: { number: number; answer?: string };
   quickNote: string;
   saveQuickNote: (value: string) => void;
   paperDark: boolean;
@@ -85,8 +82,8 @@ type Props = {
 };
 const navigation: [string, StudioScreen][] = [
   ["Bugün", "masa"],
-  ["Soru & Pomodoro", "pomodoro"],
-  ["Günlük Hedefler", "hedefler"],
+  ["Pomodoro", "pomodoro"],
+  ["Görevler", "hedefler"],
   ["Konu & PDF Analiz", "analiz"],
   ["Kaynaklar", "kutuphane"],
   ["Ayarlar", "ayarlar"],
@@ -129,7 +126,7 @@ export default function StitchWorkspace(props: Props) {
     try {
       const bytes = await writeWorkingPages(data.working, data.numbered);
       if (
-        await window.desktop?.exportPdf("Atölye - Düzenlenen sayfalar", bytes)
+        await window.desktop?.exportPdf("Yaprak - Düzenlenen sayfalar", bytes)
       )
         latest.current.notify("Yeni PDF kaydedildi.");
     } catch (error) {
@@ -142,37 +139,16 @@ export default function StitchWorkspace(props: Props) {
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [list, setList] = useState(false);
-  const opticalKey =
-    "studio-optical:" +
-    JSON.stringify([props.documentId || "free", props.pdfPage]);
-  const [sheetAnswers, setSheetAnswers] = useState<
-    Record<string, { index: number; answers: string[] }>
-  >({});
-  const readAnswers = () => {
-    try {
-      const value = JSON.parse(localStorage.getItem(opticalKey) || "null");
-      if (
-        Number.isInteger(value?.index) &&
-        value.index >= 0 &&
-        value.index < 200 &&
-        Array.isArray(value.answers)
-      )
-        return value as { index: number; answers: string[] };
-    } catch {}
-    return { index: 0, answers: [] as string[] };
-  };
-  const optical = sheetAnswers[opticalKey] || readAnswers();
-  const changeAnswer = (update: (old: typeof optical) => typeof optical) => {
-    const next = update(optical);
-    setSheetAnswers((old) => ({ ...old, [opticalKey]: next }));
-    try {
-      localStorage.setItem(opticalKey, JSON.stringify(next));
-    } catch {
-      props.notify("Optik yanıtları diske kaydedilemedi.");
+  useEffect(() => {
+    if (props.screen === "pdf") {
+      if (inner) setInner(null);
+      return;
     }
-  };
-  const setOptical = useRef(changeAnswer);
-  setOptical.current = changeAnswer;
+    if (!inner) return;
+    inner.documentElement.classList.toggle("day", !props.themeDark);
+    const sw = inner.querySelector("button[data-theme-toggle]");
+    if (sw) sw.textContent = props.themeDark ? "☀ Açık tema" : "☾ Koyu tema";
+  }, [inner, props.themeDark, props.screen]);
   const [minutes, setMinutes] = useState(25);
   const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef(props);
@@ -205,7 +181,7 @@ export default function StitchWorkspace(props: Props) {
       );
     put("timer-btn-label", timer ? "Durdur" : "Başlat");
     put("timer-icon", timer ? "pause" : "play_arrow");
-    put("splash-status", "Atölye hazır");
+    put("splash-status", "Yaprak hazır");
     put("splash-percent", "100%");
     return;
   }, [inner, learning.running, learning.now, minutes]);
@@ -284,20 +260,18 @@ export default function StitchWorkspace(props: Props) {
       if (list) files.style.gridTemplateColumns = "1fr";
       else files.style.removeProperty("grid-template-columns");
       const count = inner.getElementById("folder-count");
-      if (count) count.textContent = "4 klasör · " + library.length + " PDF";
+      if (count) count.textContent = "4 grup · " + library.length + " PDF";
       const groups = [
-        /fen|biyo|kimya|fizik/i,
-        /mat|geometri/i,
-        /not|özet/i,
-        /deneme/i,
+        (f: Meta) => !!f.completedPages,
+        (f: Meta) => cards.some((c) => c.docId === f.id),
+        (f: Meta) => (f.pages || 0) <= 20,
+        (f: Meta) => (f.pages || 0) > 20,
       ];
       const folders =
         inner.querySelectorAll<HTMLButtonElement>("button.h-full");
       folders.forEach((b, i) => {
         if (!groups[i]) return;
-        const matches = library.filter((f) =>
-          groups[i].test(f.name.toLocaleLowerCase("tr")),
-        );
+        const matches = library.filter((f) => groups[i](f));
         const label = b.querySelector(".tabular-nums"),
           sub = b.querySelector(".font-body");
         if (label) label.textContent = matches.length + " PDF";
@@ -316,11 +290,9 @@ export default function StitchWorkspace(props: Props) {
             .toLocaleLowerCase("tr")
             .includes(query.toLocaleLowerCase("tr")) &&
           (filter.startsWith("folder")
-            ? groups[Number(filter.slice(6))]?.test(
-                file.name.toLocaleLowerCase("tr"),
-              )
-            : filter === "tyt" || filter === "ayt"
-              ? file.name.toLowerCase().includes(filter)
+            ? groups[Number(filter.slice(6))]?.(file)
+            : filter === "short" || filter === "long"
+              ? groups[filter === "short" ? 2 : 3](file)
               : filter === "card"
                 ? cards.some(
                     (card) =>
@@ -572,35 +544,11 @@ export default function StitchWorkspace(props: Props) {
   }, [inner, working, selected, numbered, processing]);
   useEffect(() => {
     if (!inner || screen !== "pomodoro") return;
-    const number = inner.getElementById("q-number");
-    if (number)
-      number.textContent = props.question
-        ? `Soru ${props.question.number}`
-        : "Serbest optik · " + (optical.index + 1);
     const note = inner.querySelector<HTMLTextAreaElement>("#quick-sol-note");
     if (note && note !== inner.activeElement) note.value = props.quickNote;
-    for (const node of inner.querySelectorAll<HTMLButtonElement>("button")) {
-      const letter = node.textContent?.trim() || "";
-      if (/^[A-E]$/.test(letter)) {
-        node.disabled = false;
-        node.setAttribute(
-          "aria-pressed",
-          String(
-            (props.question
-              ? props.question.answer
-              : optical.answers[optical.index]) === letter,
-          ),
-        );
-      }
-    }
-  }, [inner, screen, props.question, props.quickNote, optical]);
+  }, [inner, screen, props.quickNote]);
   useEffect(() => {
     if (!inner) return;
-    if (screen === "pdf") {
-      const notes =
-        inner.querySelector<HTMLTextAreaElement>("#clean-note-editor");
-      if (notes && notes !== inner.activeElement) notes.value = props.quickNote;
-    }
     if (screen === "ayarlar") {
       const controls = inner.querySelectorAll("button[role=switch]");
       controls[0]?.setAttribute("aria-checked", String(props.paperDark));
@@ -612,114 +560,6 @@ export default function StitchWorkspace(props: Props) {
       if (label) label.textContent = props.penSize + " pt";
     }
   }, [inner, screen, props.quickNote, props.paperDark, props.penSize]);
-  useEffect(() => {
-    if (!inner || screen !== "pdf") return;
-    const zoom = inner.querySelector(
-      '[aria-label="Yakınlaştır"]',
-    )?.previousElementSibling;
-    if (zoom) zoom.textContent = "%" + Math.round(props.zoom * 100);
-    inner.querySelectorAll<HTMLButtonElement>("[data-color]").forEach((b) => {
-      b.style.outline =
-        b.dataset.color === props.penColor ? "2px solid currentColor" : "none";
-      b.setAttribute(
-        "aria-pressed",
-        String(b.dataset.color === props.penColor),
-      );
-    });
-    const value = props.question
-      ? props.question.answer
-      : optical.answers[optical.index];
-    const counter = inner.getElementById("studio-current-q");
-    if (counter)
-      counter.textContent = props.question
-        ? "Soru " + props.question.number
-        : "Optik " + (optical.index + 1);
-    inner
-      .querySelectorAll<HTMLElement>("[data-answer-letter]")
-      .forEach((button) => {
-        button.setAttribute(
-          "aria-pressed",
-          String(button.dataset.answerLetter === value),
-        );
-      });
-    const link = inner.getElementById("jump-to-q3-btn");
-    const source = props.cards.find(
-      (c) => c.region && c.docId === props.documentId,
-    );
-    if (link) {
-      link.textContent = source
-        ? "↗ " + source.title + " · s. " + source.page
-        : "Alıntı kırp";
-      link.title = link.textContent;
-    }
-    const tabs = inner
-      .querySelector('[aria-label="Yeni PDF sekmesi"]')
-      ?.parentElement?.querySelectorAll(":scope > span");
-    if (tabs?.length === 3) {
-      tabs[0].textContent =
-        (props.pdfName || "PDF aç") +
-        " · " +
-        props.pdfPage +
-        " · " +
-        props.markCount +
-        " çizim";
-      tabs[1].textContent = "Kaynaklar";
-      tabs[2].textContent = "Defter";
-      tabs.forEach((tab, i) => {
-        const t = tab as HTMLElement;
-        t.tabIndex = 0;
-        t.setAttribute("role", "button");
-        t.onclick = () => {
-          if (i === 1) latest.current.navigate("kutuphane");
-          else latest.current.action(i === 2 ? "notebook" : "import");
-        };
-        t.onkeydown = (e) => {
-          if (e.key === "Enter") t.click();
-        };
-      });
-    }
-    const title = inner.getElementById("active-pdf-heading");
-    if (title) title.textContent = props.pdfName || "PDF aç";
-    const site = inner.getElementById("pdf-sheet");
-    if (site) {
-      for (const child of Array.from(site.children)) {
-        if (
-          child.id !== "studio-pdf-board" &&
-          child instanceof inner.defaultView!.HTMLElement
-        )
-          child.hidden = true;
-      }
-    }
-    const next = inner.querySelector('[aria-label="Sonraki sayfa"]');
-    if (next?.previousElementSibling)
-      next.previousElementSibling.textContent = props.pdfName
-        ? `${props.pdfPage} / ${props.pdfCount}`
-        : "—";
-  }, [
-    inner,
-    screen,
-    props.pdfName,
-    props.pdfPage,
-    props.pdfCount,
-    props.markCount,
-    props.question,
-    optical.index,
-    optical.answers[optical.index],
-    props.cards,
-    props.documentId,
-    props.zoom,
-    props.penColor,
-  ]);
-  useEffect(() => {
-    if (!inner || screen !== "pdf" || !inner.getElementById("clean-sheet-box"))
-      return;
-    return bindSheet(
-      inner,
-      "sheet:" + JSON.stringify([props.documentId, props.pdfPage]),
-      () => latest.current.penColor,
-      props.notify,
-    );
-  }, [inner, screen, props.documentId, props.pdfPage]);
   const attach = () => {
     const doc = frame.current?.contentDocument;
     if (!doc) return;
@@ -731,18 +571,22 @@ export default function StitchWorkspace(props: Props) {
     style.textContent =
       "[hidden]{display:none!important}.paper-opt[aria-pressed=true],.timer-mode[aria-pressed=true],.sound-opt[aria-pressed=true],.opt-btn[aria-pressed=true],button[data-filter][aria-pressed=true]{background:#79db8d;color:#102516}.paper-opt[aria-pressed=false],.timer-mode[aria-pressed=false],.opt-btn[aria-pressed=false],.sound-opt[aria-pressed=false],button[data-filter][aria-pressed=false]{background:#23322a;color:#dfe4db}.toggle-btn[aria-checked=false]{background:#4b574d}.toggle-btn[aria-checked=false] span{left:4px;background:white}";
     doc.head.append(style);
+    style.textContent +=
+      "html.day body,html.day [class*=bg-dark-surface],html.day aside,html.day main{background:#f3f7ef!important;color:#203325!important}html.day [class*=text-dark-on-surface],html.day [class*=text-dark-primary],html.day [class*=text-dark-secondary],html.day button{color:#1a472c!important}html.day button:not([aria-pressed=true]){background:#dfebdf!important}aside{overflow-y:auto;flex-shrink:0}main{min-width:0}";
+    for (const el of doc.querySelectorAll("span")) {
+      if (!el.textContent?.includes("Gece Modu") || el.textContent.length > 70)
+        continue;
+      const b = doc.createElement("button");
+      b.dataset.themeToggle = "1";
+      b.onclick = (e) => {
+        e.stopPropagation();
+        latest.current.switchTheme();
+      };
+      el.replaceWith(b);
+      break;
+    }
     if (latest.current.screen === "pomodoro") {
       ambient(doc);
-      const prev = doc.createElement("button");
-      prev.textContent = "Önceki";
-      prev.className = "font-label text-dark-primary";
-      prev.onclick = () =>
-        setOptical.current((old) => ({
-          ...old,
-          index: Math.max(0, old.index - 1),
-        }));
-      if (!latest.current.question)
-        doc.getElementById("q-number")?.before(prev);
     }
     if (latest.current.screen === "ayarlar") {
       const options = doc.querySelectorAll<HTMLButtonElement>(".paper-opt");
@@ -762,14 +606,18 @@ export default function StitchWorkspace(props: Props) {
         .querySelectorAll<HTMLButtonElement>("[role=switch]")
         .forEach((b, i) => {
           if (!i) return;
-          const key = ["", "studio-score", "studio-atlas", "studio-f9"][i];
+          const key = ["", "studio-score", "leaf-notes", "studio-f9"][i];
           b.setAttribute(
             "aria-label",
             b.previousElementSibling?.firstElementChild?.textContent || key,
           );
           b.setAttribute(
             "aria-checked",
-            String(localStorage.getItem(key) !== "off"),
+            String(
+              key === "leaf-notes"
+                ? localStorage.getItem(key) === "on"
+                : localStorage.getItem(key) !== "off",
+            ),
           );
           b.onclick = () => {
             const on = b.getAttribute("aria-checked") !== "true";
@@ -777,76 +625,6 @@ export default function StitchWorkspace(props: Props) {
             b.setAttribute("aria-checked", String(on));
           };
         });
-    }
-    if (latest.current.screen === "pdf") {
-      const paper = doc.getElementById("clean-sheet-box")!;
-      paper.classList.remove("paper-lined-dark");
-      paper.classList.add(
-        [
-          "paper-dots-dark",
-          "paper-grid-dark",
-          "paper-lined-dark",
-          "paper-plain",
-        ][Number(localStorage.getItem("studio-paper") || 0)] || "paper-plain",
-      );
-      doc.getElementById("formula-preview")!.style.display = "none";
-      const show = localStorage.getItem("studio-atlas") !== "off";
-      doc.getElementById("formula-atlas")!.hidden = !show;
-      doc
-        .getElementById("toggle-atlas-btn")!
-        .setAttribute("aria-pressed", String(show));
-
-      for (const sheet of Array.from(document.styleSheets)) {
-        if (!sheet.href || !sheet.href.startsWith(location.origin + "/"))
-          continue;
-        const link = doc.createElement("link");
-        link.rel = "stylesheet";
-        link.href = sheet.href;
-        doc.head.append(link);
-      }
-      const rail = doc.getElementById("pdf-left-rail")!;
-      rail.replaceChildren();
-      const answers = doc.querySelector<HTMLElement>(
-        '[aria-label="Hızlı şık seçimi"]',
-      )!;
-      const counter = doc.createElement("span");
-      counter.id = "studio-current-q";
-      answers.prepend(counter);
-      for (const b of answers.querySelectorAll("button")) {
-        b.dataset.answerLetter = b.textContent!.trim()[1];
-        b.className = "opt-btn px-1.5 py-1 rounded-sm font-mono text-mono-sm";
-      }
-      const next = doc.createElement("button");
-      next.setAttribute("aria-label", "Sonraki soru");
-      next.textContent = "›";
-      next.onclick = () => {
-        if (latest.current.question) latest.current.nextQuestion();
-        else
-          setOptical.current((old) => ({
-            ...old,
-            index: Math.min(199, old.index + 1),
-          }));
-      };
-      answers.append(next);
-      doc.getElementById("pdf-sheet")!.before(answers);
-
-      rail.style.justifyContent = "flex-start";
-      bindReader(doc, () => latest.current);
-      voiceCapture(
-        doc,
-        (text) => {
-          const editor =
-            doc.querySelector<HTMLTextAreaElement>("#clean-note-editor")!;
-          editor.value = [editor.value, text].filter(Boolean).join("\n");
-          latest.current.saveQuickNote(editor.value);
-        },
-        latest.current.notify,
-      );
-      const host = doc.createElement("div");
-      host.id = "studio-pdf-board";
-      host.style.cssText =
-        "position:relative;z-index:25;max-width:100%;overflow:auto";
-      doc.getElementById("pdf-sheet")?.append(host);
     }
     if (latest.current.screen === "kutuphane")
       doc.getElementById("lib-search")?.focus();
@@ -870,6 +648,11 @@ export default function StitchWorkspace(props: Props) {
       if ((event.target as Element)?.id === "add-task-form") addTask();
     });
     doc.addEventListener("keydown", (event) => {
+      if (event.ctrlKey && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        latest.current.save();
+        return;
+      }
       if (event.key === "F9" && localStorage.getItem("studio-f9") !== "off") {
         event.preventDefault();
         if (!event.repeat) {
@@ -990,84 +773,6 @@ export default function StitchWorkspace(props: Props) {
         p.flipPaper();
         return;
       }
-      if (p.screen === "pdf") {
-        if (target.dataset.answerLetter) {
-          const letter = target.dataset.answerLetter;
-          if (p.question) p.answer(letter);
-          else
-            setOptical.current((old) => {
-              const answers = old.answers.slice();
-              answers[old.index] = answers[old.index] === letter ? "" : letter;
-              return { ...old, answers };
-            });
-          return;
-        }
-        if (target.id === "jump-to-q3-btn" || label.includes("Alıntı Kırp")) {
-          const source = p.cards.find(
-            (c) => c.region && c.docId === p.documentId,
-          );
-          if (source && target.id === "jump-to-q3-btn") p.openNote(source);
-          else if (p.pdfName) p.pdfTool("clip");
-          else p.action("import");
-          return;
-        }
-        if (target.id === "ai-solve-btn") {
-          if (!p.pdfName) {
-            p.action("import");
-            return;
-          }
-          if (!p.locked) p.action("solve");
-          return;
-        }
-        if (target.dataset.color) {
-          p.colorChange(target.dataset.color);
-          return;
-        }
-        if (label === "Yeni PDF sekmesi") {
-          p.action("import");
-          return;
-        }
-        if (label === "Yakınlaştır" || label === "Uzaklaştır") {
-          p.zoomBy(label === "Yakınlaştır" ? 0.15 : -0.15);
-          return;
-        }
-        if (target.dataset.tool) {
-          p.pdfTool(target.dataset.tool);
-          return;
-        }
-        if (label === "undo" || label === "Geri al") {
-          p.pdfUndo();
-          return;
-        }
-        if (label === "redo" || label === "Yinele") {
-          p.pdfRedo();
-          return;
-        }
-        if (label === "Önceki sayfa") {
-          p.changePage(p.pdfPage - 1);
-          return;
-        }
-        if (label === "Sonraki sayfa") {
-          p.changePage(p.pdfPage + 1);
-          return;
-        }
-        const input =
-          doc.querySelector<HTMLTextAreaElement>("#clean-note-editor");
-        if (
-          target.id === "note-to-todo-btn" ||
-          target.id === "create-flashcard-btn"
-        ) {
-          const body = input?.value.trim();
-          if (!body) {
-            p.notify("Önce bir not yaz.");
-            return;
-          }
-          if (target.id === "note-to-todo-btn")
-            p.addTask(body.split("\n")[0], "PDF görev");
-          else p.addCard(body);
-          return;
-        }
-      }
       if (p.screen === "duzenleyici") {
         const data = edit.current;
         if (target.id === "add-pdf-btn") {
@@ -1123,34 +828,13 @@ export default function StitchWorkspace(props: Props) {
               p.openScan(
                 new File(
                   [Uint8Array.from(bytes)],
-                  "Atölye - OCR çalışma kopyası.pdf",
+                  "Yaprak - OCR çalışma kopyası.pdf",
                   { type: "application/pdf" },
                 ),
               ),
             )
             .catch((error) => p.notify(error.message))
             .finally(() => setProcessing(false));
-          return;
-        }
-      }
-      if (p.screen === "pomodoro") {
-        if (/^[A-E]$/.test(label)) {
-          if (p.question) p.answer(label);
-          else
-            setOptical.current((old) => {
-              const answers = old.answers.slice();
-              answers[old.index] = answers[old.index] === label ? "" : label;
-              return { ...old, answers };
-            });
-          return;
-        }
-        if (target.id === "next-q-btn") {
-          if (p.question) p.nextQuestion();
-          else
-            setOptical.current((old) => ({
-              ...old,
-              index: Math.min(199, old.index + 1),
-            }));
           return;
         }
       }
@@ -1216,10 +900,7 @@ export default function StitchWorkspace(props: Props) {
         p.learning.stop();
         return;
       }
-      if (
-        label.includes("Matematik Atlası") ||
-        label.includes("Formül & Özet")
-      ) {
+      if (label.includes("Formüller") || label.includes("Formül & Özet")) {
         p.navigate("formuller");
         return;
       }
@@ -1263,7 +944,7 @@ export default function StitchWorkspace(props: Props) {
   }, [inner, minutes]);
 
   return (
-    <section className="stitch-workspace" aria-label="Atölye çalışma alanı">
+    <section className="stitch-workspace" aria-label="Yaprak çalışma alanı">
       <details
         className="screen-menu"
         onBlur={(e) => {
@@ -1273,14 +954,26 @@ export default function StitchWorkspace(props: Props) {
       >
         <summary>Menü</summary>
         <nav
-          aria-label="Atölye ekranları"
+          aria-label="Yaprak ekranları"
           onClick={(e) => {
             if ((e.target as Element).closest("button"))
               e.currentTarget.closest("details")!.open = false;
           }}
         >
-          {(Object.entries(screens) as [StudioScreen, string][]).map(
-            ([id, title]) => (
+          {(Object.entries(screens) as [StudioScreen, string][])
+            .filter(
+              ([id]) =>
+                ![
+                  "acilis",
+                  "masa",
+                  "hedefler",
+                  "kutuphane",
+                  "pomodoro",
+                  "ayarlar",
+                  "pdf",
+                ].includes(id),
+            )
+            .map(([id, title]) => (
               <button
                 key={id}
                 aria-current={screen === id ? "page" : undefined}
@@ -1292,27 +985,16 @@ export default function StitchWorkspace(props: Props) {
               >
                 {title}
               </button>
-            ),
-          )}
+            ))}
           <button onClick={() => props.action("demo")}>
             Özgün örnek PDF’yi aç
           </button>
-          <button onClick={() => props.action("notebook")}>Defter</button>
+          <button onClick={() => props.action("import")}>PDF aç</button>
           <button onClick={() => props.action("question")}>Soru seç</button>
           {screen === "acilis" && (
             <button onClick={() => props.navigate("masa")}>
               Çalışma masasına geç
             </button>
-          )}
-          {screen === "pdf" && props.pdfName && (
-            <>
-              <button onClick={() => props.pdfTool("clip")}>
-                Kesiti nota al
-              </button>
-              <button onClick={() => props.action("export")}>
-                PDF dışa aktar
-              </button>
-            </>
           )}
         </nav>
       </details>
@@ -1328,209 +1010,18 @@ export default function StitchWorkspace(props: Props) {
           event.currentTarget.value = "";
         }}
       />
-      {screen === "pdf" &&
-        inner?.getElementById("studio-pdf-board") &&
-        createPortal(props.pdfBoard, inner.getElementById("studio-pdf-board")!)}
-      {screen === "pdf" &&
-        inner?.getElementById("pdf-left-rail") &&
-        props.pdfName &&
-        createPortal(props.readerRail, inner.getElementById("pdf-left-rail")!)}
-      <iframe
-        key={screen}
-        ref={frame}
-        onLoad={attach}
-        title={screens[screen]}
-        sandbox="allow-same-origin"
-        src={`./stitch/${screen}.html`}
-      />
+      {screen === "pdf" ? (
+        <Reader {...props} />
+      ) : (
+        <iframe
+          key={screen}
+          ref={frame}
+          onLoad={attach}
+          title={screens[screen]}
+          sandbox="allow-same-origin"
+          src={`./stitch/${screen}.html`}
+        />
+      )}
     </section>
   );
-}
-function bindReader(doc: Document, current: () => Props) {
-  const editor = doc.querySelector<HTMLTextAreaElement>("#clean-note-editor")!;
-  const search = doc.querySelector<HTMLInputElement>("#atlas-search")!;
-  const atlas = doc.getElementById("formula-atlas")!;
-  const grid = doc.getElementById("workspace-grid")!;
-  const style = doc.createElement("style");
-  style.textContent =
-    "[hidden]{display:none!important} #workspace-grid.focus{display:block} #workspace-grid.focus aside,#workspace-grid.focus #formula-atlas{display:none} #workspace-grid main{min-width:0} .atlas-tab[aria-pressed=true],.tool-btn[aria-pressed=true]{background:#79db8d;color:#123520}.atlas-tab[aria-pressed=false],.tool-btn[aria-pressed=false]{background:transparent;color:#dfe4db}";
-  doc.head.append(style);
-  doc.addEventListener("change", (event) => {
-    const input = event.target as HTMLInputElement;
-    if (input.id.startsWith("layer-"))
-      current().layerChange(input.id, input.checked);
-  });
-  doc.addEventListener("keydown", (event) => {
-    if (
-      (event.target as HTMLElement)?.closest(
-        "input,textarea,select,[contenteditable]",
-      )
-    )
-      return;
-    if (event.ctrlKey && ["z", "y"].includes(event.key.toLowerCase())) {
-      event.preventDefault();
-      if (event.shiftKey || event.key.toLowerCase() === "y")
-        current().pdfRedo();
-      else current().pdfUndo();
-    }
-    if (!event.ctrlKey && !event.altKey && !event.metaKey) {
-      const tool = (
-        { p: "pen", h: "highlighter", s: "clip", e: "eraser" } as Record<
-          string,
-          string
-        >
-      )[event.key.toLowerCase()];
-      if (tool) {
-        if (tool === "clip") current().pdfTool(tool);
-        else
-          doc
-            .querySelector<HTMLButtonElement>('[data-tool="' + tool + '"]')
-            ?.click();
-      }
-    }
-    if (event.key === "Escape" && grid.classList.contains("focus"))
-      doc.getElementById("focus-mode-btn")?.click();
-  });
-  doc.getElementById("math-eval-btn")?.addEventListener("click", async () => {
-    if (current().locked)
-      return current().notify("Deneme sırasında hesaplama kapalı.");
-    const original = editor.value;
-    const last = original
-      .trimEnd()
-      .split("\n")
-      .pop()!
-      .trim()
-      .replace(/=$/, "")
-      .replaceAll("×", "*")
-      .replaceAll("÷", "/")
-      .replaceAll("√", "sqrt")
-      .replaceAll("²", "^2")
-      .replaceAll("³", "^3")
-      .replaceAll(",", ".");
-    const result = await numericFormula(last);
-    if (
-      original !== editor.value ||
-      current().locked ||
-      !editor.isConnected ||
-      doc.defaultView?.document !== doc
-    )
-      return;
-    if (result === null)
-      return current().notify("Son satıra 2+3 veya √(25) gibi bir işlem yaz.");
-    editor.value =
-      original.trimEnd().replace(/=$/, "").trimEnd() + " = " + result;
-    current().saveQuickNote(editor.value);
-  });
-  const slash = doc.getElementById("slash-menu")!;
-  editor.addEventListener("input", () => {
-    slash.hidden = !/(^|\s)\/$/.test(
-      editor.value.slice(0, editor.selectionStart),
-    );
-  });
-  editor.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") slash.hidden = true;
-  });
-  let cat = "all";
-  function filter() {
-    for (const card of doc.querySelectorAll<HTMLElement>(".atlas-card"))
-      card.hidden =
-        (cat !== "all" && cat !== card.dataset.cat) ||
-        !(
-          card.textContent +
-          " " +
-          card.querySelector<HTMLElement>("[data-formula]")?.dataset.formula
-        )
-          .toLocaleLowerCase("tr")
-          .includes(search.value.trim().toLocaleLowerCase("tr"));
-  }
-  search.addEventListener("input", filter);
-  doc.addEventListener("click", (e) => {
-    const b = (e.target as Element)?.closest("button");
-    if (!b) return;
-    const data = b.dataset;
-    if (data.tool && data.tool !== "formula")
-      for (const t of doc.querySelectorAll("[data-tool]"))
-        t.setAttribute("aria-pressed", String(t === b));
-    if (b.id === "layers-btn") {
-      const pop = doc.getElementById("layers-popover")!;
-      pop.hidden = !pop.hidden;
-      b.setAttribute("aria-expanded", String(!pop.hidden));
-    }
-    if (data.cat) {
-      cat = data.cat;
-      filter();
-      for (const t of doc.querySelectorAll(".atlas-tab"))
-        t.setAttribute("aria-pressed", String(t === b));
-    }
-    if (b.id === "toggle-atlas-btn") {
-      atlas.hidden = !atlas.hidden;
-      b.setAttribute("aria-pressed", String(!atlas.hidden));
-    }
-    if (b.id === "focus-mode-btn")
-      b.setAttribute("aria-pressed", String(grid.classList.toggle("focus")));
-    if (data.paper) {
-      for (const t of doc.querySelectorAll("[data-paper]"))
-        t.setAttribute("aria-pressed", String(t === b));
-      const paper = doc.getElementById("pdf-sheet")!;
-      paper.classList.remove("paper-grid-dark", "paper-dots-dark");
-      if (data.paper !== "plain")
-        paper.classList.add("paper-" + data.paper + "-dark");
-    }
-    if (b.id === "ai-summary-btn") {
-      if (current().locked) return;
-      const lines = editor.value
-        .split(/[.!?\n]+/)
-        .map((l) => l.trim())
-        .filter(Boolean);
-      if (!lines.length) return current().notify("Önce bir not yaz.");
-      const words = (x: string) =>
-        x.toLocaleLowerCase("tr").match(/[a-zçğıöşü]{4,}/g) || [];
-      const counts = new Map<string, number>();
-      for (const word of words(editor.value))
-        counts.set(word, (counts.get(word) || 0) + 1);
-      const rank = (x: string) =>
-        words(x).reduce((v, w) => v + (counts.get(w) || 0), 0) /
-        Math.sqrt(1 + x.length);
-      const preview = doc.getElementById("formula-preview")!;
-      preview.style.cssText = "display:block";
-      preview.textContent = lines
-        .sort((a, b) => rank(b) - rank(a))
-        .slice(0, 2)
-        .join(". ");
-    }
-    if (b.id === "new-clean-sheet-btn") {
-      if (editor.value.trim()) current().addCard(editor.value);
-      editor.value = "";
-      current().saveQuickNote("");
-      editor.focus();
-    }
-    const insert =
-      data.insert ||
-      data.formula ||
-      (
-        {
-          latex: "$  $",
-          gorev: "\n- [ ] ",
-          card: " #card",
-          "4blok": "\nVerilenler\nİstenen\nÇözüm\nKontrol\n",
-        } as Record<string, string>
-      )[b.id === "insert-template-btn" ? "4blok" : data.cmd || ""];
-    if (insert) {
-      if (
-        data.cmd &&
-        !slash.hidden &&
-        editor.value[editor.selectionStart - 1] === "/"
-      )
-        editor.selectionStart--;
-      slash.hidden = true;
-      editor.setRangeText(
-        insert,
-        editor.selectionStart,
-        editor.selectionEnd,
-        "end",
-      );
-      current().saveQuickNote(editor.value);
-      editor.focus();
-    }
-  });
 }

@@ -254,7 +254,7 @@ export default function StudyPanel({
     try {
       if (window.desktop)
         await window.desktop.exportCoachReport(
-          "YKS-Defter",
+          "Yaprak-Defter",
           format === "md"
             ? noteMarkdown(cards)
             : JSON.stringify({ version: 1, cards }, null, 2),
@@ -323,7 +323,7 @@ export default function StudyPanel({
   return (
     <>
       {d.open && !hideDock && (
-        <aside className="studio-notebook" aria-label="YKS çalışma merkezi">
+        <aside className="studio-notebook" aria-label="Çalışma paneli">
           <header>
             <span>
               {
@@ -337,7 +337,7 @@ export default function StudyPanel({
               }
             </span>
             <button
-              aria-label="YKS merkezini kapat"
+              aria-label="Paneli kapat"
               className="icon-button"
               onClick={() => d.setOpen(false)}
             >
@@ -877,7 +877,7 @@ export default function StudyPanel({
                   <article className="note-editor">
                     <div className="panel-heading">
                       <span className="saved">
-                        <Check size={13} /> Otomatik kaydedilir
+                        <Check size={13} /> Ctrl + S ile kaydet
                       </span>
                       <button
                         className="icon-button"
@@ -1969,6 +1969,7 @@ export default function StudyPanel({
       )}
       {d.formula && !(d.study.mode === "exam" && d.study.strictExam) && (
         <FormulaPanel
+          key={d.formula}
           initial={d.formula}
           subject={d.study.subject}
           color={color}

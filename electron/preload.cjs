@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld("desktop", {
   exportPdf: (name, bytes) => ipcRenderer.invoke("pdf:export", name, bytes),
   backup: (id, state) => ipcRenderer.invoke("project:backup", id, state),
   restore: () => ipcRenderer.invoke("project:restore"),
+  askSave: (switching = false) => ipcRenderer.invoke("app:ask-save", switching),
   onClosing: (handler) => {
     const listener = async () => {
       try {

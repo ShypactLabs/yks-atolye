@@ -62,7 +62,9 @@ ipcMain.handle("page:copy-text", (event, text) => {
   clipboard.writeText(text);
 });
 nativeTheme.themeSource = "dark";
-app.setName("YKS Atolye");
+app.setName("Yaprak");
+if (!app.commandLine.hasSwitch("user-data-dir"))
+  app.setPath("userData", path.join(app.getPath("appData"), "YKS Atolye"));
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -210,9 +212,9 @@ ipcMain.handle("notebook:backup", async (_, cards, passphrase) => {
     throw new Error("Defter biçimi geçersiz.");
   const r = await dialog.showSaveDialog(win, {
     defaultPath: passphrase
-      ? "YKS Defterim - şifreli.yksdefter"
-      : "YKS Defterim.yksdefter",
-    filters: [{ name: "YKS defter yedeği", extensions: ["yksdefter"] }],
+      ? "Yaprak Defterim - şifreli.yksdefter"
+      : "Yaprak Defterim.yksdefter",
+    filters: [{ name: "Yaprak defter yedeği", extensions: ["yksdefter"] }],
   });
   if (r.canceled) return false;
   if (!r.filePath.toLowerCase().endsWith(".yksdefter"))
@@ -226,7 +228,9 @@ ipcMain.handle("notebook:backup", async (_, cards, passphrase) => {
 });
 ipcMain.handle("notebook:restore", async (_, passphrase) => {
   const r = await dialog.showOpenDialog(win, {
-    filters: [{ name: "YKS defter yedeği", extensions: ["yksdefter", "json"] }],
+    filters: [
+      { name: "Yaprak defter yedeği", extensions: ["yksdefter", "json"] },
+    ],
     properties: ["openFile"],
   });
   if (r.canceled) return null;
@@ -398,7 +402,7 @@ ipcMain.handle("project:backup", async (_, id, state) => {
   );
   const result = await dialog.showSaveDialog(win, {
     defaultPath: meta.name.replace(/\.pdf$/i, "") + ".yks",
-    filters: [{ name: "Düzenlenebilir YKS projesi", extensions: ["yks"] }],
+    filters: [{ name: "Düzenlenebilir Yaprak projesi", extensions: ["yks"] }],
   });
   if (result.canceled) return false;
   if (!result.filePath.toLowerCase().endsWith(".yks"))
@@ -416,7 +420,7 @@ ipcMain.handle("project:backup", async (_, id, state) => {
 });
 ipcMain.handle("project:restore", async () => {
   const result = await dialog.showOpenDialog(win, {
-    filters: [{ name: "YKS projesi", extensions: ["yks"] }],
+    filters: [{ name: "Yaprak projesi", extensions: ["yks"] }],
     properties: ["openFile"],
   });
   if (result.canceled) return null;
@@ -481,7 +485,7 @@ app
       backgroundColor: "#181b20",
       titleBarStyle: "hidden",
       titleBarOverlay: { color: "#1b1f25", symbolColor: "#d8dce5", height: 32 },
-      title: "YKS Atölye",
+      title: "Yaprak",
       icon: path.join(__dirname, "../resources/icon.png"),
       autoHideMenuBar: true,
       webPreferences: {
@@ -500,7 +504,7 @@ app
       recovering = true;
       const { response } = await dialog.showMessageBox(win, {
         type: "error",
-        title: "YKS Atölye",
+        title: "Yaprak",
         message: "Çalışma alanı açılamadı.",
         detail:
           "PDF ve not dosyaların silinmedi. Çalışma alanını yeniden yükleyebilirsin.",
@@ -526,6 +530,26 @@ app
     });
     let closing = false;
     let closeTimer;
+    ipcMain.handle("app:ask-save", async (_, switching) => {
+      if (closing) clearTimeout(closeTimer);
+      return (
+        await dialog.showMessageBox(win, {
+          type: "question",
+          buttons: [
+            "Kaydet",
+            switching ? "Kaydetmeden değiştir" : "Kaydetmeden çık",
+            "İptal",
+          ],
+          defaultId: 0,
+          cancelId: 2,
+          title: "Yaprak",
+          message: switching
+            ? "Belgeyi değiştirmeden önce kaydedilsin mi?"
+            : "Kaydedilmemiş değişiklikler kaydedilsin mi?",
+          detail: "Orijinal PDF dosyası değişmez.",
+        })
+      ).response;
+    });
     ipcMain.on("app:close-ready", async (_, success) => {
       if (!closing) return;
       clearTimeout(closeTimer);
@@ -550,7 +574,7 @@ app
           if (!closing || win.isDestroyed()) return;
           const { response } = await dialog.showMessageBox(win, {
             type: "warning",
-            title: "YKS Atölye",
+            title: "Yaprak",
             message: "Uygulama kaydetme yanıtı vermedi.",
             detail: "Son düzenlemeler henüz kaydedilmemiş olabilir.",
             buttons: ["Açık tut", "Yine de kapat"],
@@ -566,7 +590,7 @@ app
     });
   })
   .catch((error) => {
-    dialog.showErrorBox("YKS Atölye açılamadı", String(error.message));
+    dialog.showErrorBox("Yaprak açılamadı", String(error.message));
     app.quit();
   });
 app.on("window-all-closed", () => app.quit());

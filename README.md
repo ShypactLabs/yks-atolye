@@ -1,28 +1,28 @@
-# YKS Atölye
+# Yaprak
 
-**Türkçe, yerel PDF çalışma masası ve Markdown defteri.** PDF kitabını aç, fareyle üzerinde çalış, işaretlerini tekrar için sakla ve notlarını kendi klasöründe tut.
+PDF, not ve görevlerini aynı pencerede düzenleyebileceğin yerel Windows uygulaması. Önceki adı YKS Atölye olan uygulama eski kitaplık dizinini kullanır.
 
-[3.9.2 beta 1 · PDF, notlar ve günlük hedefler](../../releases/tag/v3.9.2-beta.1) · [Windows x64 kararlı sürümünü indir](../../releases/latest) · [Katkı rehberi](CONTRIBUTING.md) · [Örnek soru paketi](examples/soru-paketi.json)
+[Windows x64 · Yaprak 4 beta 1](../../releases/tag/v4.0.0-beta.1) · [Katkı rehberi](CONTRIBUTING.md)
 
-![YKS Atölye’de PDF çalışma masası ve kaynak gösteren yerel belge asistanı](docs/assets/github-onizleme.png)
+![Yaprak 4 üzerinde enzim grafiği, PDF ve ortak not](docs/assets/yaprak-4.png)
 
-![YKS Atölye stüdyo bannerı](public/stitch/banner.jpg)
+## İlk kullanım
 
-## Stüdyo çalışma alanı
+1. **Belgeler** üzerinden PDF aç. Kalemle yaz veya **Metin** aracını seçip metni sayfaya yerleştir. El yazısı otomatik olarak bir formüle çevrilmez.
+2. **Ctrl+Z** son çizimi geri alır, **Ctrl+Y** yineler. Şekil açılır listesinden çizgi, ok, üçgen, elips veya dörtgen seçebilirsin.
+3. **Defter** kayıtlı notlarını açar. PDF üstündeki defter simgesi hızlı notu gösterir. **Görevler** içinde notlardaki `- [ ]` satırlarını takip edebilirsin.
+4. **Ctrl+S** ile çalışmanı kaydet. Kayıt beklerken pencereyi kapatırsan kaydetme, vazgeçme ve iptal seçenekleri çıkar. PDF içe aktarma, ayarlar ve hedef tercihleri ayrı tutulur. Markdown klasörü eşitlemesi elle başlatılır.
+5. **Pomodoro** ekranında süreyi ayarla. Yağmur ve kuş sesleri çevrimdışı çalışır. Başlangıçta ses kapalıdır.
 
-Uygulama Stitch çalışma masasıyla açılır. PDF kütüphanesi yerel belgeleri gösterir. Günlük hedefler defterdeki görevleri okur ve tamamlanma durumunu notla birlikte kaydeder. PDF ekranı gerçek kalem katmanını, Pomodoro gerçek sayacı kullanır. Sayfa düzenleyici eklenen PDF’lerden yeni bir dosya çıkarır ve özgünleri değiştirmez.
+Windows paketi dijital olarak imzalanmamıştır. İndirme özetini sürümdeki `Yaprak.exe.sha256` dosyasında bulabilirsin. `npm run test:reader` geçici bir profilde PDF ve kayıt akışını sınar.
 
-PDF ekranında küçük resimlerden sayfa seç, yer imi ekle veya yalnızca çizim bulunan sayfaları göster. Sağda not alırken boşluktan sonra `/` yazarak komutları aç. Alıntı Kırp ile kaydettiğin kesitin bağlantısı doğrudan kaynak bölgeye döner.
+## Önceki sürümlerin özellikleri ve görselleri
 
-**Günlük hedefler** ekranı tamamlanan PDF sayfalarını, bugün oluşturulan notları ve günlük odak süresini gösterir. Her tamamlanan sayfa 2, işaretli görev 5, metin notu 3 ve kaydedilmiş çalışma dakikası 1 XP kazandırır. Her 100 XP bir seviyedir. Görev tekrar açıldığında puanı düşer. Molalar sayılmaz. Puanları Ayarlar üzerinden gizleyebilirsin.
-
-![Görev listesi ve çalışma süresi](docs/assets/gunluk-hedefler-392.png)
-
-**Test kapsamı** ve bilinen sınırlar [sürüm notlarında](docs/3.9.2-beta.md).
+Aşağıdaki görseller önceki sürümlere aittir. Menü konumları ve çalışma ekranı 4. sürümde değişti.
 
 ## Çalışma masası ve bağlı kesitler
 
-Pencere başlığındaki **Menü** ile ekranlar arasında geçiş yap. PDF açıkken **Kesiti nota al** komutunu seçip bir bölge çiz. Notun içine `- [ ] Yeniden çöz` yaz. Çalışma masasındaki görev başlığı seni aynı kesite geri götürür. Çalışma masası gün planını, tekrar kuyruğunu, son PDF’leri ve not görevlerini gösterir.
+Pencere başlığındaki sekmelerle ekranlar arasında geçiş yap. PDF açıkken **Kesiti nota al** komutunu seçip bir bölge çiz. Notun içine `- [ ] Yeniden çöz` yaz. Çalışma masasındaki görev başlığı seni aynı kesite geri götürür. Çalışma masası gün planını, tekrar kuyruğunu, son PDF’leri ve not görevlerini gösterir.
 
 ![Çalışma masasında sol menü, kaynaklar ve bağlı görevler](docs/assets/calisma-masasi-37.png)
 
@@ -32,7 +32,7 @@ Pencere başlığındaki **Menü** ile ekranlar arasında geçiş yap. PDF açı
 
 ## Kalem ve çalışma masası
 
-Kalem varsayılan olarak serbest çizim yapar. Şekil yardımı, yumuşatma ve el yazısı önerileri isteğe bağlıdır. El yazısı önerisi üst çubukta görünür. **Yazımı yumuşat** kendi çizgini kullanır. **Metne dönüştür** ve **Formüle dönüştür** seçtiğin okumayı sayfaya yerleştirir. Bu işlemleri Ctrl+Z ile geri alabilirsin.
+Kalem çizgilerini olduğu gibi saklar. Yazı, formül veya şekil yerleştirmek için ilgili aracı seç. Ctrl+Z ile geri alabilirsin.
 
 Defterde `- [ ] Tekrar çöz` gibi görevler **Not görevleri** bölümünde görünür. Görevi defterden tamamladığında Markdown metni de güncellenir. Görevin yanındaki başlık ilgili notu açar.
 
@@ -52,12 +52,7 @@ Defterde `- [ ] Tekrar çöz` gibi görevler **Not görevleri** bölümünde gö
 
 ## Başlangıç
 
-1. [Windows sürümünden](../../releases/latest) `yks-atolye.exe` dosyasını indir. Paket taşınabilirdir. İndirmenin SHA‑256 özetini sürümdeki `SHA256SUMS.txt` dosyasında bulabilirsin.
-2. **PDF aç** ile kendi belgeni aç. Kalem, silgi, fosforlu kalem, serbest ve otomatik şekil çizimi, Ctrl+Z ve Ctrl+Y model kurulmadan çalışır.
-3. **YKS → Soru** bölümünde kitap veya sayfa aralığını tara. PDF üzerinde çalışırken sorulara ilerle, A–E cevaplarını takip et ve yanlışları tekrar kuyruğuna ekle.
-4. **Deneme** bölümünde süre, optik form, cevap anahtarı ve net hesabını kullan. Öğrenme görünümünde haftalık planını ve konu ilerlemeni izle.
-
-Atölye özgün PDF’yi olduğu gibi saklar. Çizimler ve çalışma verileri ayrı tutulur. PDF dışa aktarma yeni dosya oluşturur ve var olan çıktı yolunun üzerine yazmaz.
+Yaprak özgün PDF’yi olduğu gibi saklar. Çizimler ve çalışma verileri ayrı tutulur. PDF dışa aktarma yeni dosya oluşturur ve var olan çıktı yolunun üzerine yazmaz.
 
 ## Yerel modeller
 

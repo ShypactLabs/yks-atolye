@@ -19,9 +19,7 @@ export default function FormulaPanel({
   onSave: (stamp: PendingStamp) => void;
 }) {
   const [mode, setMode] = useState(initial),
-    [value, setValue] = useState(
-      initial === "text" ? "" : templates[subject]?.[0]?.tex || "x^2",
-    ),
+    [value, setValue] = useState(initial === "text" ? "" : "x^2"),
     [size, setSize] = useState(28),
     [svg, setSvg] = useState(""),
     [error, setError] = useState(""),
@@ -224,13 +222,16 @@ export default function FormulaPanel({
         </div>
         {mode === "math" && (
           <>
-            <div className="template-list">
-              {(templates[subject] || []).map((t) => (
-                <button key={t.name} onClick={() => setValue(t.tex)}>
-                  {t.name}
-                </button>
-              ))}
-            </div>
+            <details>
+              <summary>Örnekler</summary>
+              <div className="template-list">
+                {(templates[subject] || []).map((t) => (
+                  <button key={t.name} onClick={() => setValue(t.tex)}>
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            </details>
             <label className="field-label">
               Matematik / kimya ifadesi
               <textarea

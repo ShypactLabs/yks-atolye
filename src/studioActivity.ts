@@ -73,7 +73,28 @@ export function updateMetrics(
   const list = doc.querySelectorAll<HTMLElement>("[data-progress]");
   list.forEach((node, index) => {
     const n = [stats.pages, stats.notes, stats.minutes][index];
-    const target = [50, 3, 25][index];
+    const target =
+      Number(localStorage.getItem("leaf-target-" + index)) ||
+      [10, 2, 25][index];
+    if (!node.parentElement?.querySelector("input")) {
+      const input = doc.createElement("input");
+      input.type = "number";
+      input.min = "1";
+      input.max = "9999";
+      input.value = String(target);
+      input.title = "Hedefi değiştir";
+      input.style.cssText =
+        "width:72px;padding:4px;background:#213c2b;color:white;border-radius:5px";
+      input.onchange = () => {
+        if (!input.validity.valid || !input.value) {
+          input.value = String(target);
+          return;
+        }
+        localStorage.setItem("leaf-target-" + index, input.value);
+        updateMetrics(doc, data, cards, library, done, now);
+      };
+      node.after(input);
+    }
     node.textContent = n + " / " + target + " " + ["sayfa", "not", "dk"][index];
     const bar = node.nextElementSibling
       ?.firstElementChild as HTMLElement | null;
@@ -95,39 +116,35 @@ export function updateMetrics(
   }
 }
 export function ambient(doc: Document) {
-  let context: AudioContext | undefined;
-  function stop() {
-    if (context) void context.close();
-    context = undefined;
-  }
+  let audio: HTMLAudioElement | undefined;
+  const stop = () => {
+    audio?.pause();
+    audio = undefined;
+  };
   doc.defaultView?.addEventListener("pagehide", stop, { once: true });
-  const options = doc.querySelectorAll<HTMLButtonElement>(".sound-opt");
-  options.forEach((button, index) => {
-    button.setAttribute("aria-pressed", String(index === 0));
-    button.onclick = () => {
-      stop();
-      options.forEach((b) =>
-        b.setAttribute("aria-pressed", String(b === button)),
-      );
-      if (!index) return;
-      const ctx = (context = new AudioContext());
-      const buf = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
-      const samples = buf.getChannelData(0);
-      let previous = 0;
-      for (let i = 0; i < samples.length; i++) {
-        previous = 0.97 * previous + 0.03 * (2 * Math.random() - 1);
-        samples[i] =
-          index === 1
-            ? 0.035 * (Math.random() - 0.5) + previous * 0.16
-            : previous * 0.12;
-      }
-      const source = ctx.createBufferSource();
-      source.buffer = buf;
-      source.loop = true;
-      source.connect(ctx.destination);
-      source.start();
-    };
-  });
+  const buttons = doc.querySelectorAll<HTMLButtonElement>(".sound-opt");
+  const select = (i: number) =>
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+  select(0);
+  buttons.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        stop();
+        select(i);
+        if (!i) return;
+        const player = (audio = new Audio(
+          i === 1 ? "./light-rain.mp3" : "./birds.mp3",
+        ));
+        player.loop = true;
+        player.volume = 0.15;
+        void player.play().catch(() => {
+          if (audio === player) {
+            select(0);
+            b.textContent = "Ses açılamadı";
+          }
+        });
+      }),
+  );
 }
 export function bindSheet(
   doc: Document,

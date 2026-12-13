@@ -236,6 +236,7 @@ export interface Desktop {
   exportPdf(name: string, bytes: Uint8Array): Promise<boolean>;
   backup(id: string, state: DocState): Promise<boolean>;
   restore(): Promise<string | null>;
+  askSave(switching?:boolean):Promise<number>;
   onClosing?(handler: () => void | Promise<void>): () => void;
 }
 declare global {

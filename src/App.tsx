@@ -248,6 +248,8 @@ export default function App() {
     const t = setTimeout(() => setMessage(""), 6500);
     return () => clearTimeout(t);
   }, [message]);
+  const savedPages = useRef(state.pages),
+    notesDirty = useRef<() => boolean>(() => false);
   const persist = useCallback(async () => {
     clearTimeout(saveTimer.current);
     const { doc, state } = current.current;
@@ -255,6 +257,7 @@ export default function App() {
     const saveState = { ...state, history: history.current.snapshot() };
     const serialized = JSON.stringify(saveState);
     if (latestSaved.current === doc.id + serialized) {
+      savedPages.current = state.pages;
       setSaveStatus("Kaydedildi");
       return;
     }
@@ -266,43 +269,51 @@ export default function App() {
     try {
       await job;
       if (current.current.doc?.id === doc.id) {
+        savedPages.current = saveState.pages;
         latestSaved.current = doc.id + serialized;
         setSaveStatus("Kaydedildi");
       }
     } catch (e) {
       setSaveStatus("Kayıt hatası");
       notify(
-        "Otomatik kayıt başarısız. Yedek alarak çalışmanı koru. " +
-          (e as Error).message,
+        "Kayıt başarısız. Yedek alarak çalışmanı koru. " + (e as Error).message,
       );
       throw e;
     }
   }, [notify]);
-  useEffect(() => {
-    if (!doc) return;
-    setSaveStatus("Kaydediliyor");
-    saveTimer.current = setTimeout(() => {
-      persist().catch(() => {});
-    }, 400);
-    return () => clearTimeout(saveTimer.current);
-  }, [doc, state, persist]);
-  useEffect(() => {
-    const handler = () => {
-      persist().catch(() => {});
-      studyFlush.current().catch(() => {});
-    };
-    window.addEventListener("beforeunload", handler);
-    const off = window.desktop?.onClosing?.(async () => {
-      await persist();
-      await studyFlush.current();
-      await learningFlush.current();
-      await window.desktop?.setAppearance?.(appearance);
-    });
-    return () => {
-      window.removeEventListener("beforeunload", handler);
-      off?.();
-    };
-  }, [persist, appearance]);
+  const [, refreshSaved] = useState(0);
+  const dirty = useCallback(
+    () =>
+      !!current.current.doc &&
+      current.current.state.pages !== savedPages.current,
+    [],
+  );
+  const saveAll = useCallback(async () => {
+    try {
+      await Promise.all([
+        persist(),
+        studyFlush.current(),
+        learningFlush.current(),
+      ]);
+      await loadLibrary();
+      refreshSaved((v) => v + 1);
+      notify("Kaydedildi");
+    } catch (e) {
+      notify("Kaydedilemedi · " + (e as Error).message);
+      throw e;
+    }
+  }, [persist, notify, loadLibrary]);
+  useEffect(
+    () =>
+      window.desktop?.onClosing?.(async () => {
+        if (dirty() || notesDirty.current()) {
+          const answer = await window.desktop!.askSave();
+          if (answer === 2) throw new Error("İptal");
+          if (answer === 0) await saveAll();
+        }
+      }),
+    [dirty, saveAll],
+  );
   const open = useCallback(
     async (id: string) => {
       if (!window.desktop) return;
@@ -311,8 +322,12 @@ export default function App() {
       searchToken.current++;
       setSearching(false);
       try {
-        await persist();
-        await pendingSave.current;
+        if (dirty()) {
+          const answer = await window.desktop.askSave(true);
+          if (answer === 2) return;
+          if (answer === 0) await saveAll();
+        }
+        await pendingSave.current.catch(() => {});
         const data = await window.desktop.load(id);
         if (token !== openToken.current) return;
         const source = data.bytes.slice();
@@ -351,6 +366,7 @@ export default function App() {
         setDoc(data.meta);
         setStudioScreen("pdf");
 
+        savedPages.current = restored.pages;
         setState(restored);
         setHistoryVersion((v) => v + 1);
         stopDocumentJob();
@@ -367,11 +383,11 @@ export default function App() {
         if (token === openToken.current) setBusy(false);
       }
     },
-    [persist, loadLibrary, notify],
+    [saveAll, dirty, loadLibrary, notify],
   );
   const importPdf = async () => {
     if (!window.desktop) {
-      notify("Masaüstü uygulamasını yks-atolye.exe ile aç.");
+      notify("Masaüstü uygulamasını Yaprak.exe ile aç.");
       return;
     }
     try {
@@ -537,6 +553,14 @@ export default function App() {
   }, [doc, left, right, focus, studioScreen]);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
+      if (
+        ((e.ctrlKey && e.key.toLowerCase() === "r") || e.key === "F5") &&
+        (dirty() || notesDirty.current())
+      ) {
+        e.preventDefault();
+        notify("Yenilemeden önce Ctrl + S ile kaydet.");
+        return;
+      }
       const target = e.target instanceof HTMLElement ? e.target : document.body;
       const editing =
         target.isContentEditable ||
@@ -575,7 +599,7 @@ export default function App() {
       }
       if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        persist().catch(() => {});
+        saveAll().catch(() => {});
         return;
       }
       if (mod && e.key.toLowerCase() === "o") {
@@ -686,7 +710,7 @@ export default function App() {
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, [undo, redo, persist, go, visitPage]);
+  }, [undo, redo, saveAll, go, visitPage]);
   useEffect(() => {
     if (!running) return;
     let previous = Date.now(),
@@ -720,7 +744,6 @@ export default function App() {
     if (!pdf || !doc || !window.desktop) return;
     setBusy(true);
     try {
-      await persist();
       const result = await exportAnnotated(bytes.current, state, pdf);
       if (await window.desktop.exportPdf(doc.name, result))
         notify(
@@ -793,7 +816,6 @@ export default function App() {
   const backup = async () => {
     if (!doc || !window.desktop) return;
     try {
-      await persist();
       if (
         await window.desktop.backup(doc.id, {
           ...state,
@@ -808,7 +830,6 @@ export default function App() {
   const restore = async () => {
     if (!window.desktop) return;
     try {
-      await persist();
       const id = await window.desktop.restore();
       if (id) await open(id);
     } catch (e) {
@@ -1128,6 +1149,7 @@ export default function App() {
   const [visibleEdges, setVisibleEdges] = useState({ top: true, bottom: true });
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [quickNoteOpen, setQuickNoteOpen] = useState(false);
+  notesDirty.current = () => desk.notesDirty() || learning.dirty();
   studyFlush.current = desk.flush;
   studyActions.current = {
     selectPage: () => {
@@ -1237,6 +1259,21 @@ export default function App() {
     },
     duplicate: desk.duplicate,
   };
+  useEffect(() => {
+    function hotkey(e: KeyboardEvent) {
+      if (
+        e.key !== "F9" ||
+        e.repeat ||
+        localStorage.getItem("studio-f9") === "off"
+      )
+        return;
+      e.preventDefault();
+      if (learning.running) learning.stop();
+      else learning.start("studio-pomodoro", "study", 25);
+    }
+    window.addEventListener("keydown", hotkey);
+    return () => window.removeEventListener("keydown", hotkey);
+  }, [learning]);
   const [hiddenLayers, setHiddenLayers] = useState<string[]>([]);
   const [tape, setTape] = useState(false);
   const readerActive = studioScreen === "pdf";
@@ -1280,7 +1317,7 @@ export default function App() {
         dash={desk.dash}
         fill={mask ? "#315543" : desk.fill ? actualColor : undefined}
         fillOpacity={mask ? 1 : 0.18}
-        smart={desk.smart}
+        smart={false}
         sourceRegion={
           desk.sourceRegion?.docId === doc.id &&
           desk.sourceRegion?.page === state.page
@@ -1303,7 +1340,9 @@ export default function App() {
           if (kind === "aiRegion") void captureTutor(box);
           else void desk.region(box, kind);
         }}
-        questions={desk.pageQuestions}
+        questions={
+          desk.open && desk.tab === "questions" ? desk.pageQuestions : []
+        }
         activeQuestion={desk.study.active}
         onQuestion={desk.focusQuestion}
         onCommit={
@@ -1320,9 +1359,7 @@ export default function App() {
               }
             : commit
         }
-        onInk={desk.onInk}
-        onInkStart={desk.onInkStart}
-        onAnswerInk={desk.answerInk}
+
         onError={notify}
         onSize={sizeCallback}
       />
@@ -1359,10 +1396,44 @@ export default function App() {
     >
       <div className="window-bar">
         <span>
-          <img width={20} height={20} src="./stitch/simge.jpg" alt="" />{" "}
-          YKS-Atölye
+          <img width={20} height={20} src="./stitch/simge.jpg" alt="" /> Yaprak
         </span>
-        <span>PDF &amp; Not Stüdyosu · 3.9.2 β</span>
+        <div className="leaf-tabs">
+          {(
+            [
+              ["masa", "Bugün"],
+              ["kutuphane", "Belgeler"],
+              ["pdf", "PDF"],
+              ["hedefler", "Görevler"],
+              ["pomodoro", "Pomodoro"],
+              ["ayarlar", "Ayarlar"],
+            ] as const
+          ).map(([id, name]) => (
+            <button
+              key={id}
+              aria-pressed={studioScreen === id}
+              onClick={() => {
+                desk.setOpen(false);
+                desk.setFormula(null);
+                setStudioScreen(id);
+              }}
+            >
+              {name}
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              desk.setFormula(null);
+              desk.setTab("notes");
+              desk.setOpen(!desk.open || desk.tab !== "notes");
+            }}
+          >
+            Defter
+          </button>
+          <button onClick={() => void saveAll().catch(() => {})}>
+            {dirty() || notesDirty.current() ? "● " : ""}Kaydet
+          </button>
+        </div>
       </div>
       <input
         ref={fileInput}
@@ -1376,9 +1447,17 @@ export default function App() {
       />
       <div className="studio-layout">
         <StitchWorkspace
+          themeDark={appearance.theme !== "sand"}
+          switchTheme={() =>
+            setAppearance((a) => ({
+              ...a,
+              theme: a.theme === "sand" ? "dark" : "sand",
+            }))
+          }
           screen={studioScreen}
           navigate={(id) => {
             desk.setOpen(false);
+            desk.setFormula(null);
             setStudioScreen(id);
           }}
           library={library}
@@ -1386,9 +1465,6 @@ export default function App() {
           learning={learning}
           reviewCard={desk.patchCard}
           notify={notify}
-          answer={desk.answer}
-          nextQuestion={() => desk.next()}
-          question={desk.activeQuestion ?? undefined}
           quickNote={
             studioScreen === "pomodoro" && doc
               ? page.note
@@ -1406,8 +1482,8 @@ export default function App() {
               paper: old.paper === "night" ? "original" : "night",
             }))
           }
-          penSize={penSize}
-          changePen={setPenSize}
+          penSize={actualSize}
+          changePen={tool === "highlighter" ? setHighlightSize : setPenSize}
           addCard={(body) =>
             desk.makeCard(
               { title: body.split("\n")[0].slice(0, 90), body, tags: "tekrar" },
@@ -1425,7 +1501,11 @@ export default function App() {
           pdfPage={state.page}
           pdfCount={state.pageCount}
           changePage={go}
-          pdfBoard={renderPdfBoard(650)}
+          workspaceRef={workspace}
+          activeTool={tool}
+          save={() => void saveAll().catch(() => {})}
+          dirty={dirty() || notesDirty.current()}
+          pdfBoard={renderPdfBoard(Math.max(320, viewportWidth))}
           documentId={doc?.id}
           markCount={page.marks.length}
           readerRail={
@@ -1453,17 +1533,6 @@ export default function App() {
                   : "☆ Yer imi ekle"}
               </button>
 
-              <input
-                type="number"
-                aria-label="Sayfa numarası"
-                min={1}
-                max={state.pageCount}
-                key={state.page}
-                defaultValue={state.page}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") go(e.currentTarget.valueAsNumber || 1);
-                }}
-              />
               <button
                 onClick={() =>
                   updatePage({ flag: page.flag === "done" ? "" : "done" })
@@ -1494,36 +1563,39 @@ export default function App() {
                   )}
                 </button>
               </div>
-              <label className="pdf-ocr-option">
-                <input
-                  type="checkbox"
-                  checked={searchOcr}
-                  onChange={(e) => setSearchOcr(e.target.checked)}
-                  disabled={searching}
-                />{" "}
-                Taranmış sayfaları da oku
-              </label>
-              <button
-                className="pdf-ask"
-                disabled={!query.trim() || searching}
-                onClick={() => void search("semantic")}
-              >
-                Anlamla ara
-              </button>
-              {searching && indexProgress && (
-                <small className="pdf-index-status" role="status">
-                  {indexProgress}
-                </small>
-              )}
-              {!tutorLocked && (
+              <details className="leaf-advanced">
+                <summary>Gelişmiş arama</summary>
+                <label className="pdf-ocr-option">
+                  <input
+                    type="checkbox"
+                    checked={searchOcr}
+                    onChange={(e) => setSearchOcr(e.target.checked)}
+                    disabled={searching}
+                  />{" "}
+                  Taranmış sayfaları da oku
+                </label>
                 <button
                   className="pdf-ask"
                   disabled={!query.trim() || searching}
-                  onClick={() => void search("ask")}
+                  onClick={() => void search("semantic")}
                 >
-                  Belgeye sor
+                  Anlamla ara
                 </button>
-              )}
+                {searching && indexProgress && (
+                  <small className="pdf-index-status" role="status">
+                    {indexProgress}
+                  </small>
+                )}
+                {!tutorLocked && (
+                  <button
+                    className="pdf-ask"
+                    disabled={!query.trim() || searching}
+                    onClick={() => void search("ask")}
+                  >
+                    Belgeye sor
+                  </button>
+                )}
+              </details>
               {documentReply && (
                 <section className="pdf-source-reply" aria-label="Belge yanıtı">
                   {!documentReply.length && (
@@ -1628,13 +1700,35 @@ export default function App() {
           penColor={actualColor}
           colorChange={tool === "highlighter" ? setHighlightColor : setColor}
           pdfTool={(value) => {
+            if (value === "formula" || value === "text") {
+              if (tutorLocked) {
+                notify("Yardım araçları bu oturumda kapalı.");
+                return;
+              }
+              desk.setOpen(false);
+            } else desk.setFormula(null);
             if (value !== "formula") setTape(value === "tape");
             if (value === "tape") setTool("rect");
+            else if (value === "text") desk.setFormula("text");
             else if (value === "formula") desk.setFormula("math");
             else if (value === "clip") setTool("clip");
             else if (value === "ruler") setTool("line");
             else if (value === "shape") setTool("triangle");
-            else if (["select", "pen", "highlighter", "eraser"].includes(value))
+            else if (
+              [
+                "line",
+                "triangle",
+                "select",
+                "hand",
+                "ellipse",
+                "rect",
+                "arrow",
+                "trapezoid",
+                "pen",
+                "highlighter",
+                "eraser",
+              ].includes(value)
+            )
               setTool(value as Tool);
           }}
           pdfUndo={undo}
@@ -1835,11 +1929,11 @@ export default function App() {
               </div>
             </div>
             <p>
-              YKS merkezinde ders araçlarını, kalıcı Defter’i, soru taramasını,
-              deneme optiğini ve kısa sesli komutları bulabilirsin. Formül veya
-              Rakam ile oluşturduğun ifadeyi PDF’ye tıklayarak yerleştir; Seç
-              aracıyla taşı, köşesinden boyutlandır veya Simge ile Defter’e
-              kaydet.
+              Çalışma panelinde ders araçlarını, kalıcı Defter’i, soru
+              taramasını, deneme optiğini ve kısa sesli komutları bulabilirsin.
+              Formül veya Rakam ile oluşturduğun ifadeyi PDF’ye tıklayarak
+              yerleştir; Seç aracıyla taşı, köşesinden boyutlandır veya Simge
+              ile Defter’e kaydet.
             </p>
             <p>
               Çizimler PDF koordinatlarında tutulur; yakınlaştırınca yerleri
