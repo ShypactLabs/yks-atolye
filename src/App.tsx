@@ -720,6 +720,29 @@ export default function App() {
         fileInput.current?.click();
         return;
       }
+      if (
+        mod &&
+        !editing &&
+        studioScreen === "pdf" &&
+        (e.key === "0" || e.key === "9")
+      ) {
+        const el = workspace.current;
+        const paper = el?.querySelector<HTMLElement>(".paper-wrap");
+        if (!el || !paper || document.querySelector("dialog[open]")) return;
+        e.preventDefault();
+        const rect = paper.getBoundingClientRect();
+        const fit = Math.min(
+          1,
+          ((el.clientHeight - 12) * current.current.state.zoom) /
+            Math.max(1, rect.height),
+        );
+        setState((old) => ({
+          ...old,
+          zoom: e.key === "0" ? 1 : Math.max(0.2, fit),
+        }));
+        el.scrollTo(0, 0);
+        return;
+      }
       if (mod && (e.key === "+" || e.key === "=" || e.key === "-")) {
         e.preventDefault();
         setState((s) => ({

@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
+  SlidersHorizontal,
   Mic,
   MicOff,
   PanelLeft,
@@ -28,13 +29,32 @@ import {
 } from "lucide-react";
 import type { Props } from "./StitchWorkspace";
 export function Reader(p: Props) {
-  const [left, showLeft] = useState(true),
+  const [left, showLeft] = useState(false),
     [notes, showNotes] = useState(
       () => localStorage.getItem("leaf-notes") === "on",
     ),
     [focus, setFocus] = useState(false),
     [layers, showLayers] = useState(false);
   const [local, setLocal] = useState(false);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
+      if (e.key === "F6") {
+        e.preventDefault();
+        setFocus((v) => !v);
+        setMore(false);
+        showLayers(false);
+      }
+      if (e.key === "Escape") {
+        setFocus(false);
+        setMore(false);
+        showLayers(false);
+      }
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, []);
   const note = local ? p.pageNote : p.quickNote;
   const button = (
     label: string,
@@ -61,24 +81,80 @@ export function Reader(p: Props) {
       </div>
     );
   return (
-    <div className="leaf">
+    <div className="leaf" data-reading={focus}>
+      {focus && (
+        <button
+          className="leaf-return"
+          aria-label="Panelleri göster"
+          title="Odaktan çık · F6"
+          onClick={() => setFocus(false)}
+        >
+          <Minimize2 size={17} />
+        </button>
+      )}
       {!focus && (
         <div className="leaf-top">
           {button("Sayfalar", PanelLeft, () => showLeft(!left), left)}
           {button("PDF aç", FilePlus2, () => p.action("import"))}
-          <strong title={p.pdfName}>{p.pdfName}</strong>
-          <small>{p.dirty ? "Kaydedilmedi" : "Kaydedildi"}</small>
-
-          {button("PDF dışa aktar", Download, () => p.action("export"))}
-          <i />
-          <button onClick={() => p.paperDialog("change")}>Kâğıt</button>
-          <button onClick={() => p.paperDialog("append")}>+ Sayfa</button>
           {button(
             p.voiceOn ? "Mikrofonu kapat" : "Mikrofonu aç",
             p.voiceOn ? Mic : MicOff,
             p.toggleMic,
             p.voiceOn,
           )}
+          <strong title={p.pdfName}>{p.pdfName}</strong>
+          <small>{p.dirty ? "Kaydedilmedi" : "Kaydedildi"}</small>
+
+          <i />
+          {button("Geri al", Undo2, p.pdfUndo)}
+          {button("Yinele", Redo2, p.pdfRedo)}
+          <b />
+          {button(
+            "Taşı",
+            Hand,
+            () => p.pdfTool("hand"),
+            p.activeTool === "hand",
+          )}
+          {button(
+            "Kalem",
+            PenLine,
+            () => p.pdfTool("pen"),
+            p.activeTool === "pen",
+          )}
+          {button(
+            "Fosforlu kalem",
+            Highlighter,
+            () => p.pdfTool("highlighter"),
+            p.activeTool === "highlighter",
+          )}
+          {button(
+            "Silgi",
+            Eraser,
+            () => p.pdfTool("eraser"),
+            p.activeTool === "eraser",
+          )}
+          {button(
+            "Metin",
+            Type,
+            () => p.pdfTool("text"),
+            p.activeTool === "text",
+          )}
+          <input
+            type="color"
+            aria-label="Mürekkep"
+            value={p.penColor}
+            onChange={(e) => p.colorChange(e.target.value)}
+          />
+          {button(
+            "Diğer araçlar",
+            SlidersHorizontal,
+            () => {
+              setMore(!more);
+              showLayers(false);
+            },
+            more,
+          )}
+          <i />
           {button("Önceki sayfa", ChevronLeft, () =>
             p.changePage(Math.max(1, p.pdfPage - 1)),
           )}
@@ -111,7 +187,7 @@ export function Reader(p: Props) {
           )}
           {button("Uzaklaştır", Minus, () => p.zoomBy(-0.1))}
           <button
-            title="Yakınlaştırmayı sıfırla"
+            title="Genişliğe sığdır · Ctrl+0 / Tam sayfa · Ctrl+9"
             onClick={() => p.zoomBy(1 - p.zoom)}
           >
             %{Math.round(p.zoom * 100)}
@@ -123,20 +199,21 @@ export function Reader(p: Props) {
             p.flipPaper,
           )}
           {button("Notlar", NotebookPen, () => showNotes(!notes), notes)}
+          {button("Panelleri gizle", Maximize2, () => {
+            setFocus(true);
+            setMore(false);
+            showLayers(false);
+          })}
         </div>
       )}
-      <div className="leaf-tools">
-        {button("Geri al", Undo2, p.pdfUndo)}
-        {button("Yinele", Redo2, p.pdfRedo)}
-        <b />
+      <div hidden={!more || focus} className="leaf-tools">
+        {button("PDF dışa aktar", Download, () => p.action("export"))}
+
+        <button onClick={() => p.paperDialog("change")}>Kâğıt</button>
+        <button onClick={() => p.paperDialog("append")}>+ Sayfa</button>
         {(
           [
             ["select", "Seç", MousePointer2],
-            ["hand", "Taşı", Hand],
-            ["pen", "Kalem", PenLine],
-            ["highlighter", "Fosforlu kalem", Highlighter],
-            ["eraser", "Silgi", Eraser],
-            ["text", "Metin", Type],
             ["clip", "Kesiti nota al", Scissors],
             ["formula", "Formül", Sigma],
           ] as const
@@ -181,12 +258,6 @@ export function Reader(p: Props) {
           </button>
         ))}
         <input
-          type="color"
-          aria-label="Mürekkep"
-          value={p.penColor}
-          onChange={(e) => p.colorChange(e.target.value)}
-        />
-        <input
           aria-label="Kalınlık"
           type="range"
           min=".5"
@@ -197,11 +268,6 @@ export function Reader(p: Props) {
         />
         <small>{p.penSize} pt</small>
         {button("Katmanlar", Layers, () => showLayers(!layers), layers)}
-        {button(
-          focus ? "Panelleri göster" : "Panelleri gizle",
-          focus ? Minimize2 : Maximize2,
-          () => setFocus(!focus),
-        )}
       </div>
       <div hidden={!layers} className="leaf-layers">
         {["drawings", "highlights", "tapes"].map((v, i) => (

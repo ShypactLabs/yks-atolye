@@ -54,6 +54,7 @@ const { join, resolve } = require("node:path"),
           .data.some((v, i) => i % 4 === 0 && v < 245),
       );
     await expect.poll(patterned).toBe(true);
+    await click("Diğer araçlar");
     await click("Kâğıt");
     await click("Düz");
     await click("Uygula");
@@ -92,6 +93,11 @@ const { join, resolve } = require("node:path"),
     );
     expect(out.getPageCount()).toBe(3);
     expect(out.getPage(2).getWidth()).toBe(842);
+    await click("Diğer araçlar");
+    await click("Panelleri gizle");
+    await expect(p.locator(".leaf-top")).toHaveCount(0);
+    await p.keyboard.press("Escape");
+    await expect(p.locator(".leaf-top")).toBeVisible();
     console.log("notebook OK");
     const resize = async (w, h) => {
       await p.setViewportSize({ width: w, height: h });
@@ -105,6 +111,21 @@ const { join, resolve } = require("node:path"),
       [2560, 1440],
     ]) {
       await resize(w, h);
+      await expect
+        .poll(async () => (await p.locator(".live-layer").boundingBox()).width)
+        .toBeGreaterThan(w - 48);
+      await p.keyboard.press("Control+9");
+      await expect
+        .poll(async () => (await p.locator(".live-layer").boundingBox()).height)
+        .toBeLessThan(h - 60);
+      await p.keyboard.press("Control+0");
+      await expect
+        .poll(async () => (await p.locator(".live-layer").boundingBox()).width)
+        .toBeGreaterThan(w - 48);
+      await p.keyboard.press("F6");
+      await expect(p.locator(".leaf-top")).toHaveCount(0);
+      await p.keyboard.press("F6");
+      await expect(p.locator(".leaf-top")).toBeVisible();
       const metrics = await p.evaluate(() =>
         [
           ...document.querySelectorAll(
@@ -115,6 +136,7 @@ const { join, resolve } = require("node:path"),
       console.log(w, h, metrics);
       expect(metrics).toEqual([0, 0, 0, 0]);
       await click("Notlar");
+      await expect(p.locator(".rendering")).toHaveCount(0);
       const box = await p.locator(".live-layer").boundingBox();
       expect(box.width).toBeGreaterThan(270);
       await click("Kalem");
@@ -186,6 +208,7 @@ const { join, resolve } = require("node:path"),
         )
         .toBe(true);
     }
+    await click("Sayfalar");
     await p.getByText("Gelişmiş arama").click();
     await p.getByLabel("Taranmış sayfaları da oku").check();
     const search = p.getByLabel("PDF içinde ara", { exact: true });

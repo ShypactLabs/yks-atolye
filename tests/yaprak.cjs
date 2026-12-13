@@ -245,6 +245,7 @@ const { join, resolve } = require("node:path");
     await page.mouse.click(box.x + 170, box.y + 225);
     await expect(page.locator(".cursor-stamp")).toHaveCount(0);
     await page.keyboard.press("Control+z");
+    await button("Diğer araçlar");
     await button("Formül");
     await page.getByLabel("Matematik ifadesi").fill("x^2+3");
     await page.locator(".formula-preview svg").first().waitFor();

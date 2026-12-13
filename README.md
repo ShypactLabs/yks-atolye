@@ -2,9 +2,13 @@
 
 PDF, not ve görevlerini aynı pencerede düzenleyebileceğin yerel Windows uygulaması. Önceki adı YKS Atölye olan uygulama eski kitaplık dizinini kullanır.
 
-[Windows x64 · Yaprak 4 beta 3](../../releases/tag/v4.0.0-beta.3) · [Katkı rehberi](CONTRIBUTING.md)
+[Windows x64 · Yaprak 4 beta 4](../../releases/tag/v4.0.0-beta.4) · [Katkı rehberi](CONTRIBUTING.md)
 
 ![Yaprak 4 üzerinde enzim grafiği, PDF ve ortak not](docs/assets/yaprak-4.png)
+
+## Geniş okuma alanı
+
+PDF açıldığında yan paneller kapalıdır. **Sayfalar** ile arama ve küçük resimlere, **Diğer araçlar** ile kâğıt, dışa aktarma, şekil ve kalem ayarlarına ulaşabilirsin. **F6** odak görünümüne geçer. Tekrar F6 veya Esc ile çık. **Ctrl+0** sayfayı genişliğe, **Ctrl+9** pencereye sığdırır.
 
 ## İlk kullanım
 
