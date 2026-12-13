@@ -1121,3 +1121,157 @@
   button[aria-label^="#"] {
   display: none;
 }
+
+.leaf-dialog {
+  margin: auto;
+  background: #17231c;
+  color: #e5f5e8;
+  width: min(530px, 94vw);
+  border: 1px solid #45654c;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 20px 100px #0006;
+}
+.leaf-dialog::backdrop {
+  background: #050c09a8;
+}
+.leaf-dialog form,
+.leaf-dialog label {
+  display: grid;
+  gap: 10px;
+}
+.leaf-dialog form {
+  gap: 20px;
+}
+.leaf-dialog strong {
+  font-size: 21px;
+}
+.leaf-dialog small {
+  color: #b7cbbb;
+  line-height: 1.5;
+}
+.leaf-dialog form > div,
+.leaf-dialog footer {
+  display: flex;
+  gap: 8px;
+}
+.leaf-dialog button,
+.leaf-dialog input,
+.leaf-dialog select,
+.leaf-empty button {
+  padding: 10px;
+  border-radius: 9px;
+  background: #25382d;
+  color: #e9f8ee;
+  border: 1px solid #47604f;
+  min-width: 0;
+}
+.leaf-dialog form > div > * {
+  flex: 1;
+  min-width: 0;
+}
+.leaf-dialog span {
+  display: block;
+  height: 62px;
+  margin-bottom: 7px;
+  border-radius: 5px;
+  background: #121e16;
+}
+.leaf-dialog span[data-sheet="grid"] {
+  background-image:
+    linear-gradient(#486756 1px, transparent 1px),
+    linear-gradient(90deg, #486756 1px, transparent 1px);
+  background-size: 11px 11px;
+}
+.leaf-dialog span[data-sheet="lines"] {
+  background-image: linear-gradient(#486756 1px, transparent 1px);
+  background-size: 100% 13px;
+}
+.leaf-dialog span[data-sheet="dots"] {
+  background-image: radial-gradient(#86b396 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+.leaf-dialog span[data-sheet="isometric"] {
+  background-image:
+    radial-gradient(#86b396 1px, transparent 1px),
+    radial-gradient(#86b396 1px, transparent 1px);
+  background-size: 14px 20px;
+  background-position:
+    0 0,
+    7px 10px;
+}
+.leaf-dialog footer {
+  justify-content: flex-end;
+}
+.leaf-dialog button[aria-pressed="true"],
+.leaf-dialog button[type="submit"],
+.leaf-empty button:first-child {
+  background: #87dfa0;
+  color: #112c19;
+}
+.leaf-empty {
+  gap: 12px;
+}
+.leaf-body > .workspace {
+  min-width: 0;
+}
+@media (max-width: 1150px) {
+  .leaf .leaf-tools,
+  .leaf .leaf-top {
+    gap: 2px;
+    padding: 5px;
+  }
+  .leaf .leaf-tools button,
+  .leaf .leaf-top button {
+    padding: 4px;
+    min-height: 29px;
+  }
+  .leaf .leaf-tools input[type="range"] {
+    width: 58px;
+  }
+  .leaf-tools b {
+    margin: 0 2px;
+  }
+  .leaf-body > aside {
+    width: 190px;
+    padding: 8px;
+  }
+  .leaf-tabs {
+    left: 202px;
+    max-width: calc(100vw - 353px);
+    gap: 2px;
+  }
+  .leaf-tabs button {
+    padding: 4px 5px;
+  }
+}
+@media (max-width: 970px) {
+  .leaf .leaf-tools small,
+  .leaf .leaf-top small,
+  .leaf .leaf-tools button[aria-label^="#"]:nth-of-type(n + 14) {
+    display: none;
+  }
+  .leaf .leaf-top strong {
+    min-width: 60px;
+  }
+  .leaf .leaf-tools select {
+    width: 82px;
+  }
+  .leaf .workspace {
+    padding: 9px;
+  }
+  .leaf .leaf-notes {
+    width: 223px;
+  }
+  .leaf-tabs {
+    left: 158px;
+    max-width: calc(100vw - 305px);
+  }
+  .leaf-tabs button {
+    padding: 4px;
+    font-size: 11px;
+  }
+  .screen-menu {
+    left: 88px;
+  }
+}

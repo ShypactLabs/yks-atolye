@@ -1,3 +1,4 @@
+import { exportPaper } from "./paper";
 import { PDFDocument, rgb, BlendMode, LineCapStyle, degrees } from "pdf-lib";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { segments, outline, polygonPath, bounds } from "./drawing";
@@ -37,12 +38,14 @@ export async function exportAnnotated(
     pages.set(q.page, [...(pages.get(q.page) || []), ring]);
   }
   for (const [number, marks] of pages) {
-    if (!marks.length) continue;
+    const pattern = state.pages[number]?.pattern;
+    if (!marks.length && !pattern) continue;
     const index = Number(number) - 1;
     if (index < 0 || index >= output.getPageCount()) continue;
     const original = await source.getPage(index + 1);
     const viewport = original.getViewport({ scale: 1 });
     const page = output.getPage(index);
+    if (pattern && pattern !== "blank") exportPaper(page, pattern, viewport);
     for (const mark of marks) {
       const color = rgb(
         parseInt(mark.color.slice(1, 3), 16) / 255,

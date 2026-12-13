@@ -48,7 +48,8 @@ export function voiceGrammar(settings: VoiceSettings) {
     "yüz",
   ];
   const phrases = [
-    ...commandNames,
+    ...commandNames.filter((n) => n !== "çizgi"),
+    "düz çizgi",
     ...Object.keys(settings.aliases),
     ...numbers.map((n) => "sayfa " + n),
     "a",
@@ -88,6 +89,10 @@ export function resolveVoice(
     return { command: null, reason: "“Atölye” ön eki bekleniyor" };
   key = key.replace(/^atölye\s+/, "");
   const command = settings.aliases[key] || key;
+  if (key === "çizgi" && !settings.aliases[key])
+    return { command: null, reason: "Çizgi için düz çizgi de" };
+  if (command === "düz çizgi") return { command: "çizgi", reason: "Uygulandı" };
+  if (command === "sil") return { command: "silgi", reason: "Silgi seçildi" };
   if (parseCommand(command)) return { command, reason: "Uygulandı" };
   if (confidence >= 0.78 && command.length >= 4 && !command.includes(" ")) {
     const matches = [

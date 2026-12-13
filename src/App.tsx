@@ -1,3 +1,5 @@
+import { PaperDialog, type PaperChoice } from "./PaperDialog";
+import { blankBook, extendBook } from "./paper";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getDocument,
@@ -326,8 +328,11 @@ export default function App() {
       }),
     [dirty, saveAll],
   );
+  const [paperDialog, setPaperDialog] = useState<PaperChoice["mode"] | null>(
+    null,
+  );
   const open = useCallback(
-    async (id: string) => {
+    async (id: string, initial?: PaperChoice) => {
       if (!window.desktop) return;
       const token = ++openToken.current;
       setBusy(true);
@@ -342,9 +347,12 @@ export default function App() {
         await pendingSave.current.catch(() => {});
         const data = await window.desktop.load(id);
         if (token !== openToken.current) return;
-        const source = data.bytes.slice();
+        const source = await extendBook(
+          data.bytes,
+          data.state?.extraSheets || [],
+        );
         const next = await getDocument({
-          data: data.bytes.slice(),
+          data: source.slice(),
           cMapUrl: new URL("./cmaps/", location.href).href,
           cMapPacked: true,
           standardFontDataUrl: new URL("./standard_fonts/", location.href).href,
@@ -380,6 +388,14 @@ export default function App() {
 
         savedStudy.current = restored.study;
         savedPages.current = restored.pages;
+        if (initial) {
+          restored.pages = Object.fromEntries(
+            Array.from({ length: initial.count }, (_, i) => [
+              i + 1,
+              { ...emptyPage(), pattern: initial.pattern },
+            ]),
+          );
+        }
         setState(restored);
         setHistoryVersion((v) => v + 1);
         stopDocumentJob();
@@ -439,13 +455,83 @@ export default function App() {
     if (
       before.marks === after.marks &&
       before.note === after.note &&
-      before.flag === after.flag
+      before.flag === after.flag &&
+      before.pattern === after.pattern
     )
       return;
     history.current.record(s.page, before, after, kind);
     setState((v) => ({ ...v, pages: { ...v.pages, [s.page]: after } }));
     setHistoryVersion((v) => v + 1);
   }, []);
+  const applyPaper = async (choice: PaperChoice) => {
+    setPaperDialog(null);
+    if (choice.mode === "change") {
+      updatePage({ pattern: choice.pattern });
+      return;
+    }
+    if (!window.desktop) return;
+    setBusy(true);
+    try {
+      const sheets = Array.from(
+        { length: choice.count },
+        () => [...choice.size] as [number, number],
+      );
+      if (choice.mode === "new") {
+        const name = choice.title
+          .replace(/[<>:"/\\|?*]/g, "-")
+          .replace(/\.pdf$/i, "");
+        const id = await window.desktop.importPdf(
+          name + ".pdf",
+          await blankBook(choice.size, choice.count),
+        );
+        await open(id, choice);
+        return;
+      }
+      if (!pdf || !doc) return;
+      if ((state.extraSheets?.length || 0) + choice.count > 1000)
+        throw Error("En fazla 1000 ek sayfa kullanılabilir.");
+      const src = await extendBook(bytes.current, sheets);
+      const next = await getDocument({
+        data: src.slice(),
+        cMapUrl: new URL("./cmaps/", location.href).href,
+        cMapPacked: true,
+        standardFontDataUrl: new URL("./standard_fonts/", location.href).href,
+        wasmUrl: new URL("./wasm/", location.href).href,
+      }).promise;
+      if (current.current.pdf !== pdf) {
+        await next.loadingTask.destroy();
+        return;
+      }
+      searchToken.current++;
+      stopDocumentJob();
+      setSearching(false);
+      setSearchResults([]);
+      setSideTab("pages");
+      bytes.current = src;
+      setPdf(next);
+      setState((old) => ({
+        ...old,
+        extraSheets: [...(old.extraSheets || []), ...sheets],
+        page: pdf.numPages + 1,
+        pageCount: next.numPages,
+        pages: {
+          ...old.pages,
+          ...Object.fromEntries(
+            sheets.map((_, i) => [
+              pdf.numPages + i + 1,
+              { ...emptyPage(), pattern: choice.pattern },
+            ]),
+          ),
+        },
+      }));
+      workspace.current?.scrollTo(0, 0);
+      void pdf.loadingTask.destroy().catch(() => {});
+    } catch (e) {
+      notify("Kâğıt hazırlanamadı · " + (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const commit = useCallback(
     (marks: Mark[]) => {
       updatePage({ marks });
@@ -583,6 +669,12 @@ export default function App() {
         return;
       }
       const target = e.target instanceof HTMLElement ? e.target : document.body;
+      if (target.closest("dialog")) return;
+      if (e.ctrlKey && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        setPaperDialog("new");
+        return;
+      }
       const editing =
         target.isContentEditable ||
         target.matches(
@@ -945,7 +1037,9 @@ export default function App() {
         } catch {
           failures++;
         }
-        if (page % 8 === 0)
+        if (mode === "literal" && searchOcr && hits.length)
+          setSearchResults(hits.slice());
+        if (searchOcr || page % 8 === 0)
           setIndexProgress(`Metin · ${page}/${source.numPages}`);
       }
       if (!active()) return;
@@ -1327,6 +1421,7 @@ export default function App() {
         key={doc.id + ":" + state.page}
         pdf={pdf}
         page={state.page}
+        pattern={page.pattern}
         width={width}
         zoom={state.zoom}
         marks={
@@ -1474,8 +1569,20 @@ export default function App() {
           e.target.value = "";
         }}
       />
+      {paperDialog && (
+        <PaperDialog
+          mode={paperDialog}
+          pattern={page.pattern}
+          close={() => setPaperDialog(null)}
+          apply={applyPaper}
+        />
+      )}
       <div className="studio-layout">
         <StitchWorkspace
+          paperDialog={setPaperDialog}
+          voiceOn={desk.voiceOn}
+          voiceStatus={desk.voiceStatus}
+          toggleMic={() => void desk.startVoice()}
           editor={editor}
           onEditorDirty={setEditorDirty}
           themeDark={appearance.theme !== "sand"}
@@ -1656,12 +1763,13 @@ export default function App() {
               )}
               {(searching || searchResults.length > 0) && (
                 <div className="search-results pdf-source-results">
+                  {searching && <small>{indexProgress}</small>}
                   <button
                     onClick={() => {
                       searchToken.current++;
                       stopDocumentJob();
                       setSearching(false);
-                      setSearchResults([]);
+                      if (!searching) setSearchResults([]);
                       setDocumentReply(null);
                     }}
                   >

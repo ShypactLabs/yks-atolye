@@ -1,3 +1,4 @@
+import { paintPaper } from "./paper";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { bounds, drawMark, hitMark, loadStamp, snapPoint } from "./drawing";
@@ -17,6 +18,7 @@ type Props = {
   onClearSource?: () => void;
   pdf: PDFDocumentProxy;
   page: number;
+  pattern?: import("./types").Pattern;
   zoom: number;
   width: number;
   marks: Mark[];
@@ -171,6 +173,7 @@ export default function Board(p: Props) {
       });
       await task.promise;
       if (cancelled || !paper.current) return;
+      paintPaper(buffer, p.pattern, base.width, base.height);
       paper.current.width = buffer.width;
       paper.current.height = buffer.height;
       paper.current.getContext("2d")!.drawImage(buffer, 0, 0);
@@ -186,7 +189,7 @@ export default function Board(p: Props) {
       cancelled = true;
       task?.cancel();
     };
-  }, [p.pdf, p.page, p.width, p.zoom, dpr]);
+  }, [p.pdf, p.page, p.width, p.zoom, dpr, p.pattern]);
   useEffect(() => {
     let cancelled = false;
     repaint(p.marks);

@@ -5,9 +5,7 @@ const { resolve, join } = require("node:path");
 const { chromium } = require("@playwright/test");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 (async () => {
-  const file = resolve(
-    process.argv[2] || "release/yaprak-4/Yaprak.exe",
-  );
+  const file = resolve(process.argv[2] || "release/yaprak-4/Yaprak.exe");
   let last = 0,
     stable = false;
   for (let i = 0; i < 150 && !stable; i++) {
@@ -43,17 +41,28 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
     const context = browser.contexts()[0],
       page = context.pages()[0] || (await context.waitForEvent("page"));
+    const started = Date.now();
+    page.on("pageerror", (error) => console.log(error.message));
+    page.on("requestfailed", (r) =>
+      console.log(r.url().slice(0, 100), r.failure()),
+    );
+    page.on("framenavigated", (f) =>
+      console.log(Date.now() - started, f.url().slice(0, 100)),
+    );
     await page
       .frameLocator(".stitch-workspace iframe")
       .locator("#home-todo-input")
-      .waitFor();
+      .waitFor({ timeout: 30000 })
+      .catch(async (error) => {
+        console.log((await page.locator("body").innerText()).slice(0, 300));
+        throw error;
+      });
+    console.log("Home ready ms", Date.now() - started);
     await page.locator(".screen-menu summary").click();
     await page
       .getByRole("button", { name: "Özgün örnek PDF’yi aç", exact: true })
       .click();
-    await page
-      .getByLabel("Çizim alanı")
-      .waitFor();
+    await page.getByLabel("Çizim alanı").waitFor();
     console.log(
       "PASS: final portable EXE opened and rendered its sample PDF. Size:",
       last,

@@ -2,7 +2,7 @@
 
 PDF, not ve görevlerini aynı pencerede düzenleyebileceğin yerel Windows uygulaması. Önceki adı YKS Atölye olan uygulama eski kitaplık dizinini kullanır.
 
-[Windows x64 · Yaprak 4 beta 2](../../releases/tag/v4.0.0-beta.2) · [Katkı rehberi](CONTRIBUTING.md)
+[Windows x64 · Yaprak 4 beta 3](../../releases/tag/v4.0.0-beta.3) · [Katkı rehberi](CONTRIBUTING.md)
 
 ![Yaprak 4 üzerinde enzim grafiği, PDF ve ortak not](docs/assets/yaprak-4.png)
 
@@ -15,6 +15,16 @@ PDF, not ve görevlerini aynı pencerede düzenleyebileceğin yerel Windows uygu
 5. **Pomodoro** ekranında süreyi ayarla. Yağmur ve kuş sesleri çevrimdışı çalışır. Başlangıçta ses kapalıdır.
 
 6. **Menü → Sayfa düzenleyici** içinde sayfaları taşı, döndür ve **Seçimi PDF yap** ile seçtiklerini yeni dosyaya aktar. **Birleştir ve Kaydet** tüm sayfaları içerir.
+
+## Boş kâğıtta çalışma
+
+**Ctrl+N** ile PDF seçmeden defter aç. Düz, çizgili, kareli, noktalı veya izometrik zemin seç. A4, yatay A4, A5 ve kare boyutları var. **Kâğıt** yalnızca açık sayfanın desenini değiştirir. **+ Sayfa** belgenin sonuna ekler. **Ctrl+S** ile çalışmayı sakla. Desenleri de içeren bir kopya için **PDF dışa aktar** seçeneğini kullan.
+
+**F8** sesli komutları açıp kapatır. “Sil” silgiyi seçer. Çizgi için “düz çizgi” de. Kısa sözcükler karışabildiğinden seçilen aracı kontrol et.
+
+### Geliştirici testleri
+
+Windows üzerinde derlemeden sonra Pillow ile `python tests/scan-fixture.py "$env:TEMP\leaf-240.pdf"` çalıştırıp `node tests/field.cjs` ile defter, ekran boyutları, sayfa geçişi ve ilk OCR eşleşmesini sına. `node tests/devices.cjs --hardware` mikrofon giriş seviyesini ölçer. Sanal giriş için LEAF_WAV değişkenine “silgi, kalem” komutlarını içeren WAV yolunu verip aynı testi --hardware olmadan çalıştır.
 
 Windows paketi dijital olarak imzalanmamıştır. İndirme özetini sürümdeki `Yaprak.exe.sha256` dosyasında bulabilirsin. `npm run test:reader` geçici bir profilde PDF ve kayıt akışını sınar.
 

@@ -1357,7 +1357,10 @@ export function useStudyDesk(args: Args) {
           }
         },
         (status) => {
-          if (generation === voiceGeneration.current) setVoiceStatus(status);
+          if (generation === voiceGeneration.current) {
+            if (status === "Mikrofon bağlantısı kesildi") stopVoice();
+            setVoiceStatus(status);
+          }
         },
         voiceSettingsRef.current,
         (signal) => {

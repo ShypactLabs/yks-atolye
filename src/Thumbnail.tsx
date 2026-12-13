@@ -1,3 +1,4 @@
+import { paintPaper } from "./paper";
 import { useEffect, useRef } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { drawMark, loadStamp } from "./drawing";
@@ -53,6 +54,7 @@ export default function Thumbnail({
           task = render;
           await render.promise;
           if (disposed) return;
+          paintPaper(buffer, data?.pattern, base.width, base.height);
           if (ref.current) {
             ref.current.width = buffer.width;
             ref.current.height = buffer.height;
@@ -81,7 +83,7 @@ export default function Thumbnail({
       observer.disconnect();
       task?.cancel();
     };
-  }, [pdf, page, data?.marks, night]);
+  }, [pdf, page, data?.marks, night, data?.pattern]);
   return (
     <button
       ref={buttonRef}

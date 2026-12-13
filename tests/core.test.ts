@@ -709,3 +709,14 @@ describe("Çalışma puanları", () => {
     expect(score(20).level).toBe(2);
   });
 });
+
+it("kısa sesli sil komutu çizim silmez", () => {
+  expect(resolveVoice("sil", 0.97, defaultVoiceSettings).command).toBe("silgi");
+});
+
+it("tek sözcüklü çizgi sesini silgiden ayırır", () => {
+  expect(resolveVoice("çizgi", 0.97, defaultVoiceSettings).command).toBeNull();
+  expect(resolveVoice("düz çizgi", 0.97, defaultVoiceSettings).command).toBe(
+    "çizgi",
+  );
+});

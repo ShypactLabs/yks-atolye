@@ -1,5 +1,7 @@
 import { useState } from "react";
 import {
+  Mic,
+  MicOff,
   PanelLeft,
   FilePlus2,
   Download,
@@ -54,6 +56,7 @@ export function Reader(p: Props) {
   if (!p.pdfName)
     return (
       <div className="leaf-empty">
+        <button onClick={() => p.paperDialog("new")}>Yeni defter</button>
         <button onClick={() => p.action("import")}>PDF aç</button>
       </div>
     );
@@ -68,6 +71,14 @@ export function Reader(p: Props) {
 
           {button("PDF dışa aktar", Download, () => p.action("export"))}
           <i />
+          <button onClick={() => p.paperDialog("change")}>Kâğıt</button>
+          <button onClick={() => p.paperDialog("append")}>+ Sayfa</button>
+          {button(
+            p.voiceOn ? "Mikrofonu kapat" : "Mikrofonu aç",
+            p.voiceOn ? Mic : MicOff,
+            p.toggleMic,
+            p.voiceOn,
+          )}
           {button("Önceki sayfa", ChevronLeft, () =>
             p.changePage(Math.max(1, p.pdfPage - 1)),
           )}

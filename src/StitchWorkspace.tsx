@@ -34,6 +34,10 @@ type Action =
   | "solve"
   | "ocr";
 export type Props = {
+  paperDialog: (mode: "new" | "change" | "append") => void;
+  voiceOn: boolean;
+  voiceStatus: string;
+  toggleMic: () => void;
   onEditorDirty: (dirty: boolean) => void;
   editor: React.MutableRefObject<{
     dirty: () => boolean;
@@ -635,6 +639,8 @@ export default function StitchWorkspace(props: Props) {
     doc.head.append(style);
     style.textContent +=
       "html.day body,html.day [class*=bg-dark-surface],html.day aside,html.day main{background:#f3f7ef!important;color:#203325!important}html.day [class*=text-dark-on-surface],html.day [class*=text-dark-primary],html.day [class*=text-dark-secondary],html.day button{color:#1a472c!important}html.day button:not([aria-pressed=true]){background:#dfebdf!important}aside{overflow-y:auto;flex-shrink:0}main{min-width:0}";
+    style.textContent +=
+      "@media(max-width:1050px){body>div[data-stitch-vh]>div:has(>aside){display:block!important}body>div[data-stitch-vh]>div>aside{display:none!important}main{padding:18px!important;overflow:auto}main h1{font-size:28px!important;line-height:1.2!important}}";
     for (const el of doc.querySelectorAll("span")) {
       if (!el.textContent?.includes("Gece Modu") || el.textContent.length > 70)
         continue;
@@ -715,6 +721,11 @@ export default function StitchWorkspace(props: Props) {
       if ((event.target as Element)?.id === "add-task-form") addTask();
     });
     doc.addEventListener("keydown", (event) => {
+      if (event.ctrlKey && event.key.toLowerCase() === "n") {
+        event.preventDefault();
+        latest.current.paperDialog("new");
+        return;
+      }
       if (event.ctrlKey && event.key.toLowerCase() === "s") {
         event.preventDefault();
         latest.current.save();
@@ -995,7 +1006,7 @@ export default function StitchWorkspace(props: Props) {
         return;
       }
       if (label.includes("Temiz Sayfa Aç") || label.includes("Temiz Kâğıt")) {
-        p.navigate("pdf");
+        p.paperDialog("new");
         return;
       }
       if (label.includes("Dosya Seç")) {
@@ -1066,6 +1077,9 @@ export default function StitchWorkspace(props: Props) {
                 {title}
               </button>
             ))}
+          <button onClick={() => props.paperDialog("new")}>
+            Yeni defter · Ctrl+N
+          </button>
           <button onClick={() => props.action("demo")}>
             Özgün örnek PDF’yi aç
           </button>

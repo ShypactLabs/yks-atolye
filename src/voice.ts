@@ -18,18 +18,39 @@ export class VoiceControl {
   ) {
     this.cancelled = false;
     onStatus("Mikrofon açılıyor");
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        channelCount: 1,
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-        ...(settings.deviceId
-          ? { deviceId: { exact: settings.deviceId } }
-          : {}),
+    const acquire = (id: string) =>
+      navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          ...(id ? { deviceId: { exact: id } } : {}),
+        },
+        video: false,
+      });
+    try {
+      this.stream = await acquire(settings.deviceId);
+    } catch (e) {
+      if (
+        !this.cancelled &&
+        settings.deviceId &&
+        e instanceof DOMException &&
+        ["NotFoundError", "OverconstrainedError"].includes(e.name)
+      )
+        this.stream = await acquire("");
+      else throw e;
+    }
+    this.stream.getAudioTracks()[0]?.addEventListener(
+      "ended",
+      () => {
+        if (!this.cancelled) {
+          this.stop();
+          onStatus("Mikrofon bağlantısı kesildi");
+        }
       },
-      video: false,
-    });
+      { once: true },
+    );
     if (this.cancelled) {
       this.stop();
       return;

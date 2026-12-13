@@ -483,8 +483,8 @@ app
     win = new BrowserWindow({
       width: 1500,
       height: 980,
-      minWidth: 1050,
-      minHeight: 720,
+      minWidth: 800,
+      minHeight: 560,
       backgroundColor: "#181b20",
       titleBarStyle: "hidden",
       titleBarOverlay: { color: "#1b1f25", symbolColor: "#d8dce5", height: 32 },

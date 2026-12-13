@@ -1743,7 +1743,7 @@ export default function StudyPanel({
                   <Mic size={32} />
                   <h3>{d.voiceStatus}</h3>
                   <p>
-                    F8 ile mikrofonu aç veya kapat. Türkçe ses modeli bu
+                    F8 ile aç veya kapat. “Kalem”, “silgi” veya “düz çizgi” de. Türkçe ses modeli bu
                     bilgisayarda çalışır.
                   </p>
                   <button className="button primary" onClick={d.startVoice}>

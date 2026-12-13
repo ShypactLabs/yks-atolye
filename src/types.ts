@@ -141,12 +141,15 @@ export type NoteCard = {
     examId?: string;
   }[];
 };
+export type Pattern = "blank" | "grid" | "dots" | "lines" | "isometric";
 export type PageData = {
+  pattern?: Pattern;
   marks: Mark[];
   note: string;
   flag: "" | "review" | "done" | "wrong";
 };
 export type DocState = {
+  extraSheets?: [number, number][];
   version: 1;
   page: number;
   pageCount: number;
