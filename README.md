@@ -2,7 +2,7 @@
 
 PDF, not ve görevlerini aynı pencerede düzenleyebileceğin yerel Windows uygulaması. Önceki adı YKS Atölye olan uygulama eski kitaplık dizinini kullanır.
 
-[Windows x64 · Yaprak 4 beta 1](../../releases/tag/v4.0.0-beta.1) · [Katkı rehberi](CONTRIBUTING.md)
+[Windows x64 · Yaprak 4 beta 2](../../releases/tag/v4.0.0-beta.2) · [Katkı rehberi](CONTRIBUTING.md)
 
 ![Yaprak 4 üzerinde enzim grafiği, PDF ve ortak not](docs/assets/yaprak-4.png)
 
@@ -10,9 +10,11 @@ PDF, not ve görevlerini aynı pencerede düzenleyebileceğin yerel Windows uygu
 
 1. **Belgeler** üzerinden PDF aç. Kalemle yaz veya **Metin** aracını seçip metni sayfaya yerleştir. El yazısı otomatik olarak bir formüle çevrilmez.
 2. **Ctrl+Z** son çizimi geri alır, **Ctrl+Y** yineler. Şekil açılır listesinden çizgi, ok, üçgen, elips veya dörtgen seçebilirsin.
-3. **Defter** kayıtlı notlarını açar. PDF üstündeki defter simgesi hızlı notu gösterir. **Görevler** içinde notlardaki `- [ ]` satırlarını takip edebilirsin.
+3. **Defter** kayıtlı notlarını açar. PDF üstündeki defter simgesiyle **Ortak not** ve **Sayfa notu** arasında geçiş yapabilirsin. PDF içinden oluşturduğun görev seni kaynağına geri götürür. Görevler ekranından eklenen bağımsız işler açık belgeye bağlanmaz. **Görevler** içinde notlardaki `- [ ]` satırlarını takip edebilirsin.
 4. **Ctrl+S** ile çalışmanı kaydet. Kayıt beklerken pencereyi kapatırsan kaydetme, vazgeçme ve iptal seçenekleri çıkar. PDF içe aktarma, ayarlar ve hedef tercihleri ayrı tutulur. Markdown klasörü eşitlemesi elle başlatılır.
 5. **Pomodoro** ekranında süreyi ayarla. Yağmur ve kuş sesleri çevrimdışı çalışır. Başlangıçta ses kapalıdır.
+
+6. **Menü → Sayfa düzenleyici** içinde sayfaları taşı, döndür ve **Seçimi PDF yap** ile seçtiklerini yeni dosyaya aktar. **Birleştir ve Kaydet** tüm sayfaları içerir.
 
 Windows paketi dijital olarak imzalanmamıştır. İndirme özetini sürümdeki `Yaprak.exe.sha256` dosyasında bulabilirsin. `npm run test:reader` geçici bir profilde PDF ve kayıt akışını sınar.
 

@@ -34,6 +34,11 @@ type Action =
   | "solve"
   | "ocr";
 export type Props = {
+  onEditorDirty: (dirty: boolean) => void;
+  editor: React.MutableRefObject<{
+    dirty: () => boolean;
+    save: () => Promise<boolean>;
+  }>;
   themeDark: boolean;
   switchTheme: () => void;
   workspaceRef: React.Ref<HTMLDivElement>;
@@ -52,6 +57,8 @@ export type Props = {
   importFile: (file: File) => void;
   openScan: (file: File) => Promise<void>;
   notify: (text: string) => void;
+  pageNote: string;
+  editPageNote: (value: string) => void;
   quickNote: string;
   saveQuickNote: (value: string) => void;
   paperDark: boolean;
@@ -119,24 +126,45 @@ export default function StitchWorkspace(props: Props) {
       setProcessing(false);
     }
   };
+  const exported = useRef({ working, numbered });
   const exportWorking = async () => {
     const data = edit.current;
-    if (data.processing || !data.working.length) return;
+    if (data.processing || !data.working.length) return false;
     setProcessing(true);
     try {
       const bytes = await writeWorkingPages(data.working, data.numbered);
       if (
         await window.desktop?.exportPdf("Yaprak - Düzenlenen sayfalar", bytes)
-      )
+      ) {
+        exported.current = { working: data.working, numbered: data.numbered };
         latest.current.notify("Yeni PDF kaydedildi.");
+        return true;
+      }
+      return false;
     } catch (error) {
       latest.current.notify((error as Error).message);
     } finally {
       setProcessing(false);
     }
   };
+  props.editor.current = {
+    dirty: () =>
+      edit.current.working.length > 0 &&
+      (edit.current.working !== exported.current.working ||
+        edit.current.numbered !== exported.current.numbered),
+    save: async () => !!(await exportWorking()),
+  };
+  useEffect(
+    () => props.onEditorDirty(props.editor.current.dirty()),
+    [working, numbered, processing],
+  );
   const [inner, setInner] = useState<Document | null>(null);
-  const [filter, setFilter] = useState("all");
+  const [filters, setFilters] = useState<Partial<Record<StudioScreen, string>>>(
+    {},
+  );
+  const filter = filters[props.screen] || "all";
+  const setFilter = (value: string) =>
+    setFilters((old) => ({ ...old, [props.screen]: value }));
   const [query, setQuery] = useState("");
   const [list, setList] = useState(false);
   useEffect(() => {
@@ -194,7 +222,10 @@ export default function StitchWorkspace(props: Props) {
       node.textContent = label;
       node.style.cssText =
         "padding:8px 12px;border:1px solid #546a59;border-radius:7px;text-align:left;color:inherit";
-      node.addEventListener("click", run);
+      node.addEventListener("click", (event) => {
+        event.stopPropagation();
+        run();
+      });
       return node;
     };
     const tasks = cards.flatMap((card) =>
@@ -246,6 +277,14 @@ export default function StitchWorkspace(props: Props) {
           check,
           button(task.text, () => latest.current.openNote(task.card)),
         );
+        if (task.card.docId) {
+          const origin = inner.createElement("small");
+          origin.textContent =
+            (task.card.docName || "PDF") + " · s. " + (task.card.page || 1);
+          origin.style.cssText =
+            "margin-left:auto;max-width:40%;overflow-wrap:anywhere;color:#aacbb3";
+          row.append(origin);
+        }
         grid.append(row);
       }
       if (!grid.childElementCount) grid.textContent = "Bu görünümde görev yok.";
@@ -299,7 +338,7 @@ export default function StitchWorkspace(props: Props) {
                       card.docId === file.id && (card.image || card.reviews),
                   )
                 : filter === "drawn"
-                  ? cards.some((card) => card.docId === file.id && card.stamp)
+                  ? !!file.drawnPages
                   : true),
       );
       for (const file of match)
@@ -521,6 +560,27 @@ export default function StitchWorkspace(props: Props) {
         const position = inner.createElement("span");
         position.textContent = `Sayfa ${index + 1}${item.turn ? " · " + item.turn + "°" : ""}`;
         article.append(label, position);
+        const controls = inner.createElement("div");
+        controls.style.cssText = "display:flex;gap:8px";
+        for (const delta of [-1, 1]) {
+          const move = inner.createElement("button");
+          move.type = "button";
+          move.textContent = delta < 0 ? "← Önce" : "Sonra →";
+          move.disabled =
+            processing || index + delta < 0 || index + delta >= working.length;
+          move.style.cssText =
+            "padding:5px 9px;border:1px solid #58705b;border-radius:7px";
+          move.onclick = () =>
+            setWorking((old) => {
+              const next = old.slice(),
+                k = next.findIndex((v) => v.id === item.id);
+              if (k < 0 || !next[k + delta]) return old;
+              [next[k], next[k + delta]] = [next[k + delta], next[k]];
+              return next;
+            });
+          controls.append(move);
+        }
+        article.append(controls);
         grid.append(article);
       }
       if (!working.length)
@@ -528,7 +588,7 @@ export default function StitchWorkspace(props: Props) {
       if (insert) grid.append(insert);
       for (const id of [
         "export-merged-btn",
-        "compress-btn",
+        "export-selection-btn",
         "rotate-selected-btn",
         "delete-selected-btn",
       ]) {
@@ -536,7 +596,9 @@ export default function StitchWorkspace(props: Props) {
         if (button)
           button.disabled =
             processing ||
-            (id.includes("selected") ? !selected.length : !working.length);
+            (id.includes("selected") || id === "export-selection-btn"
+              ? !selected.length
+              : !working.length);
       }
       const counter = inner.getElementById("watermark-btn");
       counter?.setAttribute("aria-pressed", String(numbered));
@@ -642,6 +704,11 @@ export default function StitchWorkspace(props: Props) {
         doc.querySelector<HTMLSelectElement>("#new-task-tag")?.value || "Görev",
       );
       input.value = "";
+      if (
+        latest.current.screen === "hedefler" ||
+        latest.current.screen === "masa"
+      )
+        setFilter("all");
     };
     doc.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -750,8 +817,6 @@ export default function StitchWorkspace(props: Props) {
       );
       if (target.matches("a")) event.preventDefault();
       if (go) {
-        setFilter("all");
-        setQuery("");
         p.navigate(go[1]);
         return;
       }
@@ -779,7 +844,22 @@ export default function StitchWorkspace(props: Props) {
           fileInput.current?.click();
           return;
         }
-        if (target.id === "export-merged-btn" || target.id === "compress-btn") {
+        if (target.id === "export-selection-btn") {
+          if (!data.selected.length || data.processing) return;
+          setProcessing(true);
+          void writeWorkingPages(
+            data.working.filter((item) => data.selected.includes(item.id)),
+            data.numbered,
+          )
+            .then(async (bytes) => {
+              if (await window.desktop?.exportPdf("Seçili sayfalar.pdf", bytes))
+                p.notify("Seçili sayfalar kaydedildi.");
+            })
+            .catch((e) => p.notify(e.message))
+            .finally(() => setProcessing(false));
+          return;
+        }
+        if (target.id === "export-merged-btn") {
           void exportWorking();
           return;
         }

@@ -32,6 +32,8 @@ export function Reader(p: Props) {
     ),
     [focus, setFocus] = useState(false),
     [layers, showLayers] = useState(false);
+  const [local, setLocal] = useState(false);
+  const note = local ? p.pageNote : p.quickNote;
   const button = (
     label: string,
     Icon: typeof Download,
@@ -214,26 +216,34 @@ export function Reader(p: Props) {
         </div>
         {notes && !focus && (
           <aside className="leaf-notes">
-            <strong>Ortak not</strong>
+            <div className="rail-switch">
+              <button aria-pressed={!local} onClick={() => setLocal(false)}>
+                Ortak not
+              </button>
+              <button aria-pressed={local} onClick={() => setLocal(true)}>
+                Sayfa notu · {p.pdfPage}
+              </button>
+            </div>
             <textarea
               data-pattern={localStorage.getItem("studio-paper") || "0"}
               placeholder="Düşüncelerini yaz…"
-              value={p.quickNote}
-              onChange={(e) => p.saveQuickNote(e.target.value)}
+              value={note}
+              onChange={(e) =>
+                (local ? p.editPageNote : p.saveQuickNote)(e.target.value)
+              }
             />
             <button
-              disabled={!p.quickNote.trim()}
+              disabled={!note.trim()}
               onClick={() => {
-                p.addTask(p.quickNote.trim().split("\n")[0], "PDF");
-                p.notify("Görev eklendi");
+                p.addTask(note.trim().split("\n")[0], "PDF");
               }}
             >
               Görev oluştur
             </button>
             <button
-              disabled={!p.quickNote.trim()}
+              disabled={!note.trim()}
               onClick={() => {
-                p.addCard(p.quickNote);
+                p.addCard(note);
                 p.notify("Tekrar kartı eklendi");
               }}
             >

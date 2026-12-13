@@ -82,6 +82,7 @@ export default function Board(p: Props) {
     raf = useRef(0),
     latest = useRef(p);
   latest.current = p;
+  const hasFrame = useRef(false);
   const [dimensions, setDimensions] = useState<[number, number]>([595, 842]),
     [rendering, setRendering] = useState(true),
     [moving, setMoving] = useState(false);
@@ -147,7 +148,7 @@ export default function Board(p: Props) {
   useEffect(() => {
     let cancelled = false;
     let task: { cancel(): void; promise: Promise<void> } | null = null;
-    setRendering(true);
+    if (!hasFrame.current) setRendering(true);
     (async () => {
       const page = await p.pdf.getPage(p.page);
       if (cancelled) return;
@@ -173,6 +174,7 @@ export default function Board(p: Props) {
       paper.current.width = buffer.width;
       paper.current.height = buffer.height;
       paper.current.getContext("2d")!.drawImage(buffer, 0, 0);
+      hasFrame.current = true;
       setRendering(false);
     })().catch((e) => {
       if (!cancelled && e.name !== "RenderingCancelledException") {
@@ -295,7 +297,7 @@ export default function Board(p: Props) {
         aria-label="Çizim alanı"
         onContextMenu={(e) => e.preventDefault()}
         onPointerDown={(e) => {
-          if (gesture.current || rendering) return;
+          if (gesture.current || !hasFrame.current) return;
           e.preventDefault();
           const pt = point(e),
             pan = p.tool === "hand" || space.current || e.button === 1,

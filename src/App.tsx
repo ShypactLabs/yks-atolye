@@ -191,6 +191,7 @@ export default function App() {
     remove: () => {},
     duplicate: () => {},
   });
+  const questionMode = useRef(false);
   const current = useRef({ doc, state, pdf });
   current.current = { doc, state, pdf };
   const latestSaved = useRef(""),
@@ -248,6 +249,12 @@ export default function App() {
     const t = setTimeout(() => setMessage(""), 6500);
     return () => clearTimeout(t);
   }, [message]);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const editor = useRef({
+    dirty: () => false as boolean,
+    save: async () => true as boolean,
+  });
+  const savedStudy = useRef(state.study);
   const savedPages = useRef(state.pages),
     notesDirty = useRef<() => boolean>(() => false);
   const persist = useCallback(async () => {
@@ -257,6 +264,7 @@ export default function App() {
     const saveState = { ...state, history: history.current.snapshot() };
     const serialized = JSON.stringify(saveState);
     if (latestSaved.current === doc.id + serialized) {
+      savedStudy.current = state.study;
       savedPages.current = state.pages;
       setSaveStatus("Kaydedildi");
       return;
@@ -269,6 +277,7 @@ export default function App() {
     try {
       await job;
       if (current.current.doc?.id === doc.id) {
+        savedStudy.current = saveState.study;
         savedPages.current = saveState.pages;
         latestSaved.current = doc.id + serialized;
         setSaveStatus("Kaydedildi");
@@ -285,11 +294,14 @@ export default function App() {
   const dirty = useCallback(
     () =>
       !!current.current.doc &&
-      current.current.state.pages !== savedPages.current,
+      (current.current.state.pages !== savedPages.current ||
+        current.current.state.study !== savedStudy.current),
     [],
   );
   const saveAll = useCallback(async () => {
     try {
+      if (editor.current.dirty() && !(await editor.current.save()))
+        throw new Error("Düzenlenen PDF dışa aktarılmadı.");
       await Promise.all([
         persist(),
         studyFlush.current(),
@@ -306,7 +318,7 @@ export default function App() {
   useEffect(
     () =>
       window.desktop?.onClosing?.(async () => {
-        if (dirty() || notesDirty.current()) {
+        if (dirty() || notesDirty.current() || editor.current.dirty()) {
           const answer = await window.desktop!.askSave();
           if (answer === 2) throw new Error("İptal");
           if (answer === 0) await saveAll();
@@ -366,6 +378,7 @@ export default function App() {
         setDoc(data.meta);
         setStudioScreen("pdf");
 
+        savedStudy.current = restored.study;
         savedPages.current = restored.pages;
         setState(restored);
         setHistoryVersion((v) => v + 1);
@@ -414,6 +427,7 @@ export default function App() {
       );
     } catch (e) {
       notify((e as Error).message);
+    } finally {
       setBusy(false);
     }
   };
@@ -504,7 +518,14 @@ export default function App() {
         questions.find((q) => q.id === study.active)?.id ??
         questions[0]?.id ??
         null;
-      return { ...s, page, study: { ...study, active } };
+      return {
+        ...s,
+        page,
+        study:
+          active === study.active || (!active && !study.active)
+            ? study
+            : { ...study, active },
+      };
     });
     workspace.current?.scrollTo({ top: 0, left: 0 });
   }, []);
@@ -555,7 +576,7 @@ export default function App() {
     const listener = (e: KeyboardEvent) => {
       if (
         ((e.ctrlKey && e.key.toLowerCase() === "r") || e.key === "F5") &&
-        (dirty() || notesDirty.current())
+        (dirty() || notesDirty.current() || editor.current.dirty())
       ) {
         e.preventDefault();
         notify("Yenilemeden önce Ctrl + S ile kaydet.");
@@ -635,7 +656,12 @@ export default function App() {
         else document.documentElement.requestFullscreen().catch(() => {});
         return;
       }
-      if (editing || target.closest('[role="dialog"]')) return;
+      if (
+        studioScreen !== "pdf" ||
+        editing ||
+        target.closest('[role="dialog"]')
+      )
+        return;
       if (
         mod &&
         (e.code === "KeyA" || e.key.toLowerCase() === "a") &&
@@ -686,6 +712,7 @@ export default function App() {
       if (e.key === "ArrowRight" || e.key === "PageDown") {
         e.preventDefault();
         if (
+          questionMode.current &&
           current.current.state.study?.mode &&
           current.current.state.study.mode !== "free"
         )
@@ -695,6 +722,7 @@ export default function App() {
       if (e.key === "ArrowLeft" || e.key === "PageUp") {
         e.preventDefault();
         if (
+          questionMode.current &&
           current.current.state.study?.mode &&
           current.current.state.study.mode !== "free"
         )
@@ -710,7 +738,7 @@ export default function App() {
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, [undo, redo, saveAll, go, visitPage]);
+  }, [undo, redo, saveAll, go, visitPage, studioScreen]);
   useEffect(() => {
     if (!running) return;
     let previous = Date.now(),
@@ -1150,6 +1178,7 @@ export default function App() {
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [quickNoteOpen, setQuickNoteOpen] = useState(false);
   notesDirty.current = () => desk.notesDirty() || learning.dirty();
+  questionMode.current = desk.open && desk.tab === "questions";
   studyFlush.current = desk.flush;
   studyActions.current = {
     selectPage: () => {
@@ -1431,7 +1460,7 @@ export default function App() {
             Defter
           </button>
           <button onClick={() => void saveAll().catch(() => {})}>
-            {dirty() || notesDirty.current() ? "● " : ""}Kaydet
+            {dirty() || notesDirty.current() || editorDirty ? "● " : ""}Kaydet
           </button>
         </div>
       </div>
@@ -1447,6 +1476,8 @@ export default function App() {
       />
       <div className="studio-layout">
         <StitchWorkspace
+          editor={editor}
+          onEditorDirty={setEditorDirty}
           themeDark={appearance.theme !== "sand"}
           switchTheme={() =>
             setAppearance((a) => ({
@@ -1465,6 +1496,8 @@ export default function App() {
           learning={learning}
           reviewCard={desk.patchCard}
           notify={notify}
+          pageNote={page.note}
+          editPageNote={(note) => updatePage({ note })}
           quickNote={
             studioScreen === "pomodoro" && doc
               ? page.note
@@ -1482,8 +1515,12 @@ export default function App() {
               paper: old.paper === "night" ? "original" : "night",
             }))
           }
-          penSize={actualSize}
-          changePen={tool === "highlighter" ? setHighlightSize : setPenSize}
+          penSize={studioScreen === "pdf" ? actualSize : penSize}
+          changePen={
+            studioScreen === "pdf" && tool === "highlighter"
+              ? setHighlightSize
+              : setPenSize
+          }
           addCard={(body) =>
             desk.makeCard(
               { title: body.split("\n")[0].slice(0, 90), body, tags: "tekrar" },
@@ -1741,21 +1778,32 @@ export default function App() {
               desk.setOpen(true);
             }
           }}
-          addTask={(title, tag) =>
-            desk.makeCard(
+          addTask={(title, tag) => {
+            const linked = studioScreen === "pdf" && !!doc;
+            const clean = title
+              .trim()
+              .replace(/^([-*]\s*)?\[[ xX]\]\s*/, "")
+              .trim();
+            if (!clean) return;
+            const task = desk.makeCard(
               {
-                title,
-                body: "- [ ] " + title,
+                title: clean,
+                body: "- [ ] " + clean,
+                ...(!linked
+                  ? { docId: undefined, docName: undefined, page: undefined }
+                  : {}),
                 tags: tag,
                 region:
+                  linked &&
                   desk.sourceRegion?.docId === doc?.id &&
                   desk.sourceRegion?.page === state.page
                     ? desk.sourceRegion?.region
                     : undefined,
               },
               false,
-            )
-          }
+            );
+            if (task) notify("Görev eklendi · " + clean);
+          }}
           editNote={(id, body) => desk.patchCard(id, { body })}
           openScan={async (file) => {
             setSearchOcr(true);
@@ -1765,11 +1813,7 @@ export default function App() {
           action={(action) => {
             switch (action) {
               case "import":
-                void importPdf().then(() => {
-                  if (current.current.pdf) {
-                    setStudioScreen("pdf");
-                  }
-                });
+                void importPdf();
                 break;
               case "export":
                 if (pdf) void exportPdf();

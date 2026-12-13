@@ -369,6 +369,9 @@ ipcMain.handle("document:save", (_, id, state) => {
       meta.updatedAt = Date.now();
       meta.page = state.page;
       meta.pages = state.pageCount;
+      meta.drawnPages = Object.values(state.pages || {}).filter(
+        (p) => p?.marks?.length,
+      ).length;
       meta.completedPages = Object.values(state.pages || {}).filter(
         (p) => p?.flag === "done",
       ).length;

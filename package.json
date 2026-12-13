@@ -1,6 +1,6 @@
 {
   "name": "yks-atolye",
-  "version": "4.0.0-beta.1",
+  "version": "4.0.0-beta.2",
   "description": "Fare ile hassas PDF çalışma masası",
   "main": "electron/main.cjs",
   "author": {
