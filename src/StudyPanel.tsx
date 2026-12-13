@@ -323,18 +323,25 @@ export default function StudyPanel({
   return (
     <>
       {d.open && !hideDock && (
-        <aside className="yks-panel" aria-label="YKS çalışma merkezi">
+        <aside className="studio-notebook" aria-label="YKS çalışma merkezi">
           <header>
-            <div>
-              <span className="eyebrow">TYT / AYT</span>
-              <h2>Çalışma merkezi</h2>
-            </div>
+            <span>
+              {
+                {
+                  tools: "Çizim araçları",
+                  notes: "Defter",
+                  questions: "Sorular",
+                  exam: "Deneme",
+                  voice: "Ses",
+                }[d.tab]
+              }
+            </span>
             <button
-              className="icon-button"
               aria-label="YKS merkezini kapat"
+              className="icon-button"
               onClick={() => d.setOpen(false)}
             >
-              <X size={19} />
+              <X size={16} />
             </button>
           </header>
           <nav className="yks-tabs">

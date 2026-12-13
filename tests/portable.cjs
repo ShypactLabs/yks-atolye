@@ -6,7 +6,7 @@ const { chromium } = require("@playwright/test");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 (async () => {
   const file = resolve(
-    process.argv[2] || "release/yks-3.9.1-beta.1/yks-atolye.exe",
+    process.argv[2] || "release/yks-3.9.2-beta.1/yks-atolye.exe",
   );
   let last = 0,
     stable = false;

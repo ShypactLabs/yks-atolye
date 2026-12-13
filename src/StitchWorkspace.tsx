@@ -1,3 +1,9 @@
+import {
+  voiceCapture,
+  ambient,
+  bindSheet,
+  updateMetrics,
+} from "./studioActivity";
 import { numericFormula } from "./liveFormula";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -26,15 +32,13 @@ export const screens = {
 export type StudioScreen = keyof typeof screens;
 type Action =
   | "import"
-  | "resume"
   | "export"
-  | "plan"
-  | "review"
-  | "settings"
-  | "formula"
-  | "pages"
+  | "demo"
+  | "question"
   | "note"
-  | "demo";
+  | "notebook"
+  | "solve"
+  | "ocr";
 type Props = {
   screen: StudioScreen;
   navigate: (screen: StudioScreen) => void;
@@ -46,6 +50,7 @@ type Props = {
   addTask: (title: string, tag: string) => void;
   editNote: (id: string, body: string) => void;
   importFile: (file: File) => void;
+  openScan: (file: File) => Promise<void>;
   notify: (text: string) => void;
   answer: (value: string) => void;
   nextQuestion: () => void;
@@ -63,13 +68,16 @@ type Props = {
   pdfCount: number;
   changePage: (page: number) => void;
   pdfBoard: React.ReactNode;
+  readerRail: React.ReactNode;
+  documentId?: string;
+  markCount: number;
   layerChange: (id: string, visible: boolean) => void;
   locked: boolean;
   zoom: number;
   zoomBy: (delta: number) => void;
   penColor: string;
   colorChange: (v: string) => void;
-  bookmark: () => void;
+
   pdfTool: (tool: string) => void;
   pdfUndo: () => void;
   pdfRedo: () => void;
@@ -83,14 +91,6 @@ const navigation: [string, StudioScreen][] = [
   ["Kaynaklar", "kutuphane"],
   ["Ayarlar", "ayarlar"],
 ];
-const primary: Partial<Record<StudioScreen, [Action, string]>> = {
-  pdf: ["resume", "Canlı PDF çalışma alanını aç"],
-  analiz: ["plan", "Öğrenme takibini aç"],
-  duzenleyici: ["pages", "Canlı sayfa araçlarını aç"],
-  formuller: ["formula", "Formül aracını aç"],
-  ayarlar: ["settings", "Görünüm ayarlarını aç"],
-};
-
 function dueCards(cards: NoteCard[], now: number) {
   return cards
     .filter(
@@ -142,12 +142,43 @@ export default function StitchWorkspace(props: Props) {
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [list, setList] = useState(false);
+  const opticalKey =
+    "studio-optical:" +
+    JSON.stringify([props.documentId || "free", props.pdfPage]);
+  const [sheetAnswers, setSheetAnswers] = useState<
+    Record<string, { index: number; answers: string[] }>
+  >({});
+  const readAnswers = () => {
+    try {
+      const value = JSON.parse(localStorage.getItem(opticalKey) || "null");
+      if (
+        Number.isInteger(value?.index) &&
+        value.index >= 0 &&
+        value.index < 200 &&
+        Array.isArray(value.answers)
+      )
+        return value as { index: number; answers: string[] };
+    } catch {}
+    return { index: 0, answers: [] as string[] };
+  };
+  const optical = sheetAnswers[opticalKey] || readAnswers();
+  const changeAnswer = (update: (old: typeof optical) => typeof optical) => {
+    const next = update(optical);
+    setSheetAnswers((old) => ({ ...old, [opticalKey]: next }));
+    try {
+      localStorage.setItem(opticalKey, JSON.stringify(next));
+    } catch {
+      props.notify("Optik yanıtları diske kaydedilemedi.");
+    }
+  };
+  const setOptical = useRef(changeAnswer);
+  setOptical.current = changeAnswer;
   const [minutes, setMinutes] = useState(25);
   const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef(props);
   latest.current = props;
   const { screen, library, cards, learning } = props;
-  const action = primary[screen];
+
   useEffect(() => {
     if (!inner) return;
     const put = (id: string, value: string) => {
@@ -167,6 +198,11 @@ export default function StitchWorkspace(props: Props) {
         ":" +
         String(remaining % 60).padStart(2, "0"),
     );
+    for (const b of inner.querySelectorAll<HTMLElement>("[data-mins]"))
+      b.setAttribute(
+        "aria-pressed",
+        String(Number(b.dataset.mins) === minutes),
+      );
     put("timer-btn-label", timer ? "Durdur" : "Başlat");
     put("timer-icon", timer ? "pause" : "play_arrow");
     put("splash-status", "Atölye hazır");
@@ -238,6 +274,8 @@ export default function StitchWorkspace(props: Props) {
       }
       if (!grid.childElementCount) grid.textContent = "Bu görünümde görev yok.";
     }
+    for (const b of inner.querySelectorAll<HTMLElement>("button[data-filter]"))
+      b.setAttribute("aria-pressed", String(b.dataset.filter === filter));
     const files = inner.querySelector<HTMLElement>(
       '[aria-label="PDF belgeleri"]',
     );
@@ -245,21 +283,52 @@ export default function StitchWorkspace(props: Props) {
       files.replaceChildren();
       if (list) files.style.gridTemplateColumns = "1fr";
       else files.style.removeProperty("grid-template-columns");
+      const count = inner.getElementById("folder-count");
+      if (count) count.textContent = "4 klasör · " + library.length + " PDF";
+      const groups = [
+        /fen|biyo|kimya|fizik/i,
+        /mat|geometri/i,
+        /not|özet/i,
+        /deneme/i,
+      ];
+      const folders =
+        inner.querySelectorAll<HTMLButtonElement>("button.h-full");
+      folders.forEach((b, i) => {
+        if (!groups[i]) return;
+        const matches = library.filter((f) =>
+          groups[i].test(f.name.toLocaleLowerCase("tr")),
+        );
+        const label = b.querySelector(".tabular-nums"),
+          sub = b.querySelector(".font-body");
+        if (label) label.textContent = matches.length + " PDF";
+        if (sub)
+          sub.textContent =
+            cards.filter((c) => matches.some((f) => f.id === c.docId)).length +
+            " not";
+        b.onclick = () => setFilter("folder" + i);
+      });
+      const searchBox = inner.querySelector<HTMLInputElement>("#lib-search");
+      if (searchBox && inner.activeElement !== searchBox)
+        searchBox.value = query;
       const match = library.filter(
         (file) =>
           file.name
             .toLocaleLowerCase("tr")
             .includes(query.toLocaleLowerCase("tr")) &&
-          (filter === "tyt" || filter === "ayt"
-            ? file.name.toLowerCase().includes(filter)
-            : filter === "card"
-              ? cards.some(
-                  (card) =>
-                    card.docId === file.id && (card.image || card.reviews),
-                )
-              : filter === "drawn"
-                ? cards.some((card) => card.docId === file.id && card.stamp)
-                : true),
+          (filter.startsWith("folder")
+            ? groups[Number(filter.slice(6))]?.test(
+                file.name.toLocaleLowerCase("tr"),
+              )
+            : filter === "tyt" || filter === "ayt"
+              ? file.name.toLowerCase().includes(filter)
+              : filter === "card"
+                ? cards.some(
+                    (card) =>
+                      card.docId === file.id && (card.image || card.reviews),
+                  )
+                : filter === "drawn"
+                  ? cards.some((card) => card.docId === file.id && card.stamp)
+                  : true),
       );
       for (const file of match)
         files.append(
@@ -267,7 +336,20 @@ export default function StitchWorkspace(props: Props) {
             latest.current.open(file.id),
           ),
         );
-      if (!match.length) files.textContent = "Bu görünümde PDF bulunamadı.";
+      if (query.trim())
+        for (const card of cards
+          .filter((c) =>
+            (c.title + " " + c.body)
+              .toLocaleLowerCase("tr")
+              .includes(query.toLocaleLowerCase("tr")),
+          )
+          .slice(0, 50)) {
+          files.append(
+            button("Not · " + card.title, () => latest.current.openNote(card)),
+          );
+        }
+      if (!files.childElementCount)
+        files.textContent = "Bu görünümde sonuç bulunamadı.";
     }
     if (screen === "analiz") {
       const replace = (selector: string, text: string) => {
@@ -310,7 +392,7 @@ export default function StitchWorkspace(props: Props) {
                 card.docId === file.id &&
                 (filter === "mat"
                   ? card.subject === "mat"
-                  : ["fiz", "kim", "bio"].includes(card.subject)),
+                  : ["fizik", "kimya", "biyo"].includes(card.subject)),
             ),
         );
         for (const file of enabled)
@@ -384,21 +466,49 @@ export default function StitchWorkspace(props: Props) {
       }
       const last = library[0];
       if (hero) {
+        const cover = hero.querySelector<HTMLElement>("[role=img]");
+        if (cover) {
+          cover.textContent = last?.name || "PDF";
+          cover.setAttribute("aria-label", cover.textContent);
+          cover.style.overflowWrap = "anywhere";
+          cover.style.overflow = "hidden";
+        }
+        const meta = hero.querySelector<HTMLElement>(
+          ".font-mono:not(.tabular-nums)",
+        );
+        if (meta)
+          meta.textContent = last
+            ? new Date(last.updatedAt).toLocaleDateString("tr-TR")
+            : "Yerel";
+        const percent = last
+          ? Math.min(
+              100,
+              Math.round(((last.page || 1) * 100) / (last.pages || 1)),
+            )
+          : 0;
+        const indicators = hero.querySelectorAll(".tabular-nums");
+        if (indicators[0])
+          indicators[0].textContent = last
+            ? "Sayfa " + last.page + " / " + last.pages
+            : "—";
+        if (indicators[1]) indicators[1].textContent = "%" + percent;
+        hero
+          .querySelectorAll<HTMLElement>(".grid-cols-5>div")
+          .forEach(
+            (bar, i) =>
+              (bar.style.background = i * 20 < percent ? "#79db8d" : "#2b392e"),
+          );
+
         const title = hero.querySelector("h2");
         if (title) title.textContent = last?.name || "İlk PDF’ini aç";
         const desc = hero.querySelector("p");
         if (desc)
           desc.textContent = last
-            ? `Sayfa ${last.page ?? 1} / ${last.pages ?? 1}`
+            ? cards.filter((c) => c.docId === last.id).length + " bağlı not"
             : "Kendi PDF’ini seçerek çalışmaya başla.";
       }
     }
-    if (screen === "pomodoro") {
-      for (const id of ["stat-dogru", "stat-yanlis", "q-number"]) {
-        const cell = inner.getElementById(id);
-        if (cell) cell.textContent = "—";
-      }
-    }
+    updateMetrics(inner, learning.data, cards, library, done, learning.now);
   }, [
     inner,
     screen,
@@ -408,7 +518,8 @@ export default function StitchWorkspace(props: Props) {
     list,
     query,
     learning.data.exams,
-    learning.now,
+    learning.data.sessions,
+    Math.floor(learning.now / 60000),
   ]);
 
   useEffect(() => {
@@ -465,20 +576,24 @@ export default function StitchWorkspace(props: Props) {
     if (number)
       number.textContent = props.question
         ? `Soru ${props.question.number}`
-        : "PDF’den soru seç";
+        : "Serbest optik · " + (optical.index + 1);
     const note = inner.querySelector<HTMLTextAreaElement>("#quick-sol-note");
     if (note && note !== inner.activeElement) note.value = props.quickNote;
     for (const node of inner.querySelectorAll<HTMLButtonElement>("button")) {
       const letter = node.textContent?.trim() || "";
       if (/^[A-E]$/.test(letter)) {
-        node.disabled = !props.question;
+        node.disabled = false;
         node.setAttribute(
           "aria-pressed",
-          String(props.question?.answer === letter),
+          String(
+            (props.question
+              ? props.question.answer
+              : optical.answers[optical.index]) === letter,
+          ),
         );
       }
     }
-  }, [inner, screen, props.question, props.quickNote]);
+  }, [inner, screen, props.question, props.quickNote, optical]);
   useEffect(() => {
     if (!inner) return;
     if (screen === "pdf") {
@@ -490,15 +605,6 @@ export default function StitchWorkspace(props: Props) {
       const controls = inner.querySelectorAll("button[role=switch]");
       controls[0]?.setAttribute("aria-checked", String(props.paperDark));
       controls[0]?.setAttribute("aria-label", "PDF koyu okuma filtresi");
-      controls.forEach((control, i) => {
-        if (i) {
-          control.setAttribute("aria-disabled", "true");
-          control.setAttribute(
-            "title",
-            "Bu ayar mevcut çalışma motorunda bulunmuyor.",
-          );
-        }
-      });
       const input = inner.querySelector<HTMLInputElement>("#pen-size");
       if (input && input !== inner.activeElement)
         input.value = String(props.penSize);
@@ -520,6 +626,58 @@ export default function StitchWorkspace(props: Props) {
         String(b.dataset.color === props.penColor),
       );
     });
+    const value = props.question
+      ? props.question.answer
+      : optical.answers[optical.index];
+    const counter = inner.getElementById("studio-current-q");
+    if (counter)
+      counter.textContent = props.question
+        ? "Soru " + props.question.number
+        : "Optik " + (optical.index + 1);
+    inner
+      .querySelectorAll<HTMLElement>("[data-answer-letter]")
+      .forEach((button) => {
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.answerLetter === value),
+        );
+      });
+    const link = inner.getElementById("jump-to-q3-btn");
+    const source = props.cards.find(
+      (c) => c.region && c.docId === props.documentId,
+    );
+    if (link) {
+      link.textContent = source
+        ? "↗ " + source.title + " · s. " + source.page
+        : "Alıntı kırp";
+      link.title = link.textContent;
+    }
+    const tabs = inner
+      .querySelector('[aria-label="Yeni PDF sekmesi"]')
+      ?.parentElement?.querySelectorAll(":scope > span");
+    if (tabs?.length === 3) {
+      tabs[0].textContent =
+        (props.pdfName || "PDF aç") +
+        " · " +
+        props.pdfPage +
+        " · " +
+        props.markCount +
+        " çizim";
+      tabs[1].textContent = "Kaynaklar";
+      tabs[2].textContent = "Defter";
+      tabs.forEach((tab, i) => {
+        const t = tab as HTMLElement;
+        t.tabIndex = 0;
+        t.setAttribute("role", "button");
+        t.onclick = () => {
+          if (i === 1) latest.current.navigate("kutuphane");
+          else latest.current.action(i === 2 ? "notebook" : "import");
+        };
+        t.onkeydown = (e) => {
+          if (e.key === "Enter") t.click();
+        };
+      });
+    }
     const title = inner.getElementById("active-pdf-heading");
     if (title) title.textContent = props.pdfName || "PDF aç";
     const site = inner.getElementById("pdf-sheet");
@@ -543,13 +701,101 @@ export default function StitchWorkspace(props: Props) {
     props.pdfName,
     props.pdfPage,
     props.pdfCount,
+    props.markCount,
+    props.question,
+    optical.index,
+    optical.answers[optical.index],
+    props.cards,
+    props.documentId,
     props.zoom,
     props.penColor,
   ]);
+  useEffect(() => {
+    if (!inner || screen !== "pdf" || !inner.getElementById("clean-sheet-box"))
+      return;
+    return bindSheet(
+      inner,
+      "sheet:" + JSON.stringify([props.documentId, props.pdfPage]),
+      () => latest.current.penColor,
+      props.notify,
+    );
+  }, [inner, screen, props.documentId, props.pdfPage]);
   const attach = () => {
     const doc = frame.current?.contentDocument;
     if (!doc) return;
+    const fakeBar = doc.querySelector<HTMLElement>("body>div>header.h-10");
+    if (fakeBar) fakeBar.remove();
+    const root = doc.querySelector<HTMLElement>("body>div[data-stitch-vh]");
+    if (root) root.style.minHeight = "100vh";
+    const style = doc.createElement("style");
+    style.textContent =
+      "[hidden]{display:none!important}.paper-opt[aria-pressed=true],.timer-mode[aria-pressed=true],.sound-opt[aria-pressed=true],.opt-btn[aria-pressed=true],button[data-filter][aria-pressed=true]{background:#79db8d;color:#102516}.paper-opt[aria-pressed=false],.timer-mode[aria-pressed=false],.opt-btn[aria-pressed=false],.sound-opt[aria-pressed=false],button[data-filter][aria-pressed=false]{background:#23322a;color:#dfe4db}.toggle-btn[aria-checked=false]{background:#4b574d}.toggle-btn[aria-checked=false] span{left:4px;background:white}";
+    doc.head.append(style);
+    if (latest.current.screen === "pomodoro") {
+      ambient(doc);
+      const prev = doc.createElement("button");
+      prev.textContent = "Önceki";
+      prev.className = "font-label text-dark-primary";
+      prev.onclick = () =>
+        setOptical.current((old) => ({
+          ...old,
+          index: Math.max(0, old.index - 1),
+        }));
+      if (!latest.current.question)
+        doc.getElementById("q-number")?.before(prev);
+    }
+    if (latest.current.screen === "ayarlar") {
+      const options = doc.querySelectorAll<HTMLButtonElement>(".paper-opt");
+      const paper = (i: number) =>
+        options.forEach((b, j) =>
+          b.setAttribute("aria-pressed", String(i === j)),
+        );
+      paper(Number(localStorage.getItem("studio-paper") || 0));
+      options.forEach(
+        (button, i) =>
+          (button.onclick = () => {
+            localStorage.setItem("studio-paper", String(i));
+            paper(i);
+          }),
+      );
+      doc
+        .querySelectorAll<HTMLButtonElement>("[role=switch]")
+        .forEach((b, i) => {
+          if (!i) return;
+          const key = ["", "studio-score", "studio-atlas", "studio-f9"][i];
+          b.setAttribute(
+            "aria-label",
+            b.previousElementSibling?.firstElementChild?.textContent || key,
+          );
+          b.setAttribute(
+            "aria-checked",
+            String(localStorage.getItem(key) !== "off"),
+          );
+          b.onclick = () => {
+            const on = b.getAttribute("aria-checked") !== "true";
+            localStorage.setItem(key, on ? "on" : "off");
+            b.setAttribute("aria-checked", String(on));
+          };
+        });
+    }
     if (latest.current.screen === "pdf") {
+      const paper = doc.getElementById("clean-sheet-box")!;
+      paper.classList.remove("paper-lined-dark");
+      paper.classList.add(
+        [
+          "paper-dots-dark",
+          "paper-grid-dark",
+          "paper-lined-dark",
+          "paper-plain",
+        ][Number(localStorage.getItem("studio-paper") || 0)] || "paper-plain",
+      );
+      doc.getElementById("formula-preview")!.style.display = "none";
+      const show = localStorage.getItem("studio-atlas") !== "off";
+      doc.getElementById("formula-atlas")!.hidden = !show;
+      doc
+        .getElementById("toggle-atlas-btn")!
+        .setAttribute("aria-pressed", String(show));
+
       for (const sheet of Array.from(document.styleSheets)) {
         if (!sheet.href || !sheet.href.startsWith(location.origin + "/"))
           continue;
@@ -558,13 +804,52 @@ export default function StitchWorkspace(props: Props) {
         link.href = sheet.href;
         doc.head.append(link);
       }
+      const rail = doc.getElementById("pdf-left-rail")!;
+      rail.replaceChildren();
+      const answers = doc.querySelector<HTMLElement>(
+        '[aria-label="Hızlı şık seçimi"]',
+      )!;
+      const counter = doc.createElement("span");
+      counter.id = "studio-current-q";
+      answers.prepend(counter);
+      for (const b of answers.querySelectorAll("button")) {
+        b.dataset.answerLetter = b.textContent!.trim()[1];
+        b.className = "opt-btn px-1.5 py-1 rounded-sm font-mono text-mono-sm";
+      }
+      const next = doc.createElement("button");
+      next.setAttribute("aria-label", "Sonraki soru");
+      next.textContent = "›";
+      next.onclick = () => {
+        if (latest.current.question) latest.current.nextQuestion();
+        else
+          setOptical.current((old) => ({
+            ...old,
+            index: Math.min(199, old.index + 1),
+          }));
+      };
+      answers.append(next);
+      doc.getElementById("pdf-sheet")!.before(answers);
+
+      rail.style.justifyContent = "flex-start";
       bindReader(doc, () => latest.current);
+      voiceCapture(
+        doc,
+        (text) => {
+          const editor =
+            doc.querySelector<HTMLTextAreaElement>("#clean-note-editor")!;
+          editor.value = [editor.value, text].filter(Boolean).join("\n");
+          latest.current.saveQuickNote(editor.value);
+        },
+        latest.current.notify,
+      );
       const host = doc.createElement("div");
       host.id = "studio-pdf-board";
       host.style.cssText =
         "position:relative;z-index:25;max-width:100%;overflow:auto";
       doc.getElementById("pdf-sheet")?.append(host);
     }
+    if (latest.current.screen === "kutuphane")
+      doc.getElementById("lib-search")?.focus();
     if (latest.current.screen === "formuller")
       bindFormulaLab(doc, (text) => latest.current.addCard(text));
     setInner(doc);
@@ -585,9 +870,54 @@ export default function StitchWorkspace(props: Props) {
       if ((event.target as Element)?.id === "add-task-form") addTask();
     });
     doc.addEventListener("keydown", (event) => {
+      if (event.key === "F9" && localStorage.getItem("studio-f9") !== "off") {
+        event.preventDefault();
+        if (!event.repeat) {
+          const l = latest.current.learning;
+          if (l.running) l.stop();
+          else
+            l.start(
+              "studio-pomodoro",
+              doc.getElementById("timer-display")?.dataset.activeMinutes === "5"
+                ? "break"
+                : "study",
+              Number(
+                doc.getElementById("timer-display")?.dataset.activeMinutes,
+              ) || 25,
+            );
+        }
+        return;
+      }
+      if (
+        (event.target as HTMLElement).closest(
+          "input,textarea,[contenteditable]",
+        )
+      )
+        return;
+      if (
+        (event.ctrlKey &&
+          ["a", "o", "s", "k"].includes(event.key.toLowerCase())) ||
+        (event.altKey && ["ArrowLeft", "ArrowRight"].includes(event.key)) ||
+        event.key === "Delete"
+      ) {
+        event.preventDefault();
+        window.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: event.key,
+            code: event.code,
+            ctrlKey: event.ctrlKey,
+            altKey: event.altKey,
+            bubbles: true,
+          }),
+        );
+      }
+    });
+    doc.addEventListener("keydown", (event) => {
       if (
         event.key === "Enter" &&
-        (event.target as Element)?.id === "home-todo-input"
+        ["home-todo-input", "new-task-input"].includes(
+          (event.target as Element)?.id,
+        )
       ) {
         event.preventDefault();
         addTask();
@@ -642,22 +972,59 @@ export default function StitchWorkspace(props: Props) {
         p.navigate(go[1]);
         return;
       }
+      if (
+        p.screen === "analiz" &&
+        target.matches("a") &&
+        target.closest("main")
+      ) {
+        if (["İntegral", "Fonksiyonlar", "Türev"].includes(label))
+          p.navigate("formuller");
+        else {
+          setQuery(label);
+          p.navigate("kutuphane");
+        }
+        return;
+      }
       if (target.getAttribute("aria-disabled") === "true") return;
       if (p.screen === "ayarlar" && label === "PDF koyu okuma filtresi") {
         p.flipPaper();
         return;
       }
       if (p.screen === "pdf") {
+        if (target.dataset.answerLetter) {
+          const letter = target.dataset.answerLetter;
+          if (p.question) p.answer(letter);
+          else
+            setOptical.current((old) => {
+              const answers = old.answers.slice();
+              answers[old.index] = answers[old.index] === letter ? "" : letter;
+              return { ...old, answers };
+            });
+          return;
+        }
+        if (target.id === "jump-to-q3-btn" || label.includes("Alıntı Kırp")) {
+          const source = p.cards.find(
+            (c) => c.region && c.docId === p.documentId,
+          );
+          if (source && target.id === "jump-to-q3-btn") p.openNote(source);
+          else if (p.pdfName) p.pdfTool("clip");
+          else p.action("import");
+          return;
+        }
+        if (target.id === "ai-solve-btn") {
+          if (!p.pdfName) {
+            p.action("import");
+            return;
+          }
+          if (!p.locked) p.action("solve");
+          return;
+        }
         if (target.dataset.color) {
           p.colorChange(target.dataset.color);
           return;
         }
         if (label === "Yeni PDF sekmesi") {
           p.action("import");
-          return;
-        }
-        if (label === "Yer imi ekle") {
-          p.bookmark();
           return;
         }
         if (label === "Yakınlaştır" || label === "Uzaklaştır") {
@@ -745,17 +1112,45 @@ export default function StitchWorkspace(props: Props) {
           return;
         }
         if (target.id === "ocr-btn") {
-          p.action("resume");
+          if (!data.working.length) {
+            p.action("ocr");
+            return;
+          }
+          if (data.processing) return;
+          setProcessing(true);
+          void writeWorkingPages(data.working, data.numbered)
+            .then((bytes) =>
+              p.openScan(
+                new File(
+                  [Uint8Array.from(bytes)],
+                  "Atölye - OCR çalışma kopyası.pdf",
+                  { type: "application/pdf" },
+                ),
+              ),
+            )
+            .catch((error) => p.notify(error.message))
+            .finally(() => setProcessing(false));
           return;
         }
       }
       if (p.screen === "pomodoro") {
-        if (/^[A-E]$/.test(label) && p.question) {
-          p.answer(label);
+        if (/^[A-E]$/.test(label)) {
+          if (p.question) p.answer(label);
+          else
+            setOptical.current((old) => {
+              const answers = old.answers.slice();
+              answers[old.index] = answers[old.index] === label ? "" : label;
+              return { ...old, answers };
+            });
           return;
         }
         if (target.id === "next-q-btn") {
-          p.nextQuestion();
+          if (p.question) p.nextQuestion();
+          else
+            setOptical.current((old) => ({
+              ...old,
+              index: Math.min(199, old.index + 1),
+            }));
           return;
         }
       }
@@ -792,7 +1187,11 @@ export default function StitchWorkspace(props: Props) {
         setMinutes(value);
         return;
       }
-      if (target.id === "home-todo-add") {
+      if (
+        target.id === "home-todo-add" ||
+        target.matches("#add-task-form button[type=submit]")
+      ) {
+        event.preventDefault();
         addTask();
         return;
       }
@@ -815,6 +1214,32 @@ export default function StitchWorkspace(props: Props) {
       }
       if (target.id === "timer-reset") {
         p.learning.stop();
+        return;
+      }
+      if (
+        label.includes("Matematik Atlası") ||
+        label.includes("Formül & Özet")
+      ) {
+        p.navigate("formuller");
+        return;
+      }
+      if (label.includes("PDF veya not ara")) {
+        setFilter("all");
+        setQuery("");
+        p.navigate("kutuphane");
+        return;
+      }
+      if (label.includes("Gece Modu")) {
+        p.flipPaper();
+        return;
+      }
+      if (label.includes("Temiz Sayfa Aç") || label.includes("Temiz Kâğıt")) {
+        p.navigate("pdf");
+        return;
+      }
+      if (label.includes("Dosya Seç")) {
+        event.preventDefault();
+        p.action("import");
         return;
       }
       if (label.includes("Kaldığın Yerden Aç")) {
@@ -872,9 +1297,8 @@ export default function StitchWorkspace(props: Props) {
           <button onClick={() => props.action("demo")}>
             Özgün örnek PDF’yi aç
           </button>
-          {action && (
-            <button onClick={() => props.action(action[0])}>{action[1]}</button>
-          )}
+          <button onClick={() => props.action("notebook")}>Defter</button>
+          <button onClick={() => props.action("question")}>Soru seç</button>
           {screen === "acilis" && (
             <button onClick={() => props.navigate("masa")}>
               Çalışma masasına geç
@@ -907,6 +1331,10 @@ export default function StitchWorkspace(props: Props) {
       {screen === "pdf" &&
         inner?.getElementById("studio-pdf-board") &&
         createPortal(props.pdfBoard, inner.getElementById("studio-pdf-board")!)}
+      {screen === "pdf" &&
+        inner?.getElementById("pdf-left-rail") &&
+        props.pdfName &&
+        createPortal(props.readerRail, inner.getElementById("pdf-left-rail")!)}
       <iframe
         key={screen}
         ref={frame}
@@ -945,6 +1373,21 @@ function bindReader(doc: Document, current: () => Props) {
         current().pdfRedo();
       else current().pdfUndo();
     }
+    if (!event.ctrlKey && !event.altKey && !event.metaKey) {
+      const tool = (
+        { p: "pen", h: "highlighter", s: "clip", e: "eraser" } as Record<
+          string,
+          string
+        >
+      )[event.key.toLowerCase()];
+      if (tool) {
+        if (tool === "clip") current().pdfTool(tool);
+        else
+          doc
+            .querySelector<HTMLButtonElement>('[data-tool="' + tool + '"]')
+            ?.click();
+      }
+    }
     if (event.key === "Escape" && grid.classList.contains("focus"))
       doc.getElementById("focus-mode-btn")?.click();
   });
@@ -977,6 +1420,15 @@ function bindReader(doc: Document, current: () => Props) {
     editor.value =
       original.trimEnd().replace(/=$/, "").trimEnd() + " = " + result;
     current().saveQuickNote(editor.value);
+  });
+  const slash = doc.getElementById("slash-menu")!;
+  editor.addEventListener("input", () => {
+    slash.hidden = !/(^|\s)\/$/.test(
+      editor.value.slice(0, editor.selectionStart),
+    );
+  });
+  editor.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") slash.hidden = true;
   });
   let cat = "all";
   function filter() {
@@ -1017,10 +1469,34 @@ function bindReader(doc: Document, current: () => Props) {
     if (b.id === "focus-mode-btn")
       b.setAttribute("aria-pressed", String(grid.classList.toggle("focus")));
     if (data.paper) {
+      for (const t of doc.querySelectorAll("[data-paper]"))
+        t.setAttribute("aria-pressed", String(t === b));
       const paper = doc.getElementById("pdf-sheet")!;
       paper.classList.remove("paper-grid-dark", "paper-dots-dark");
       if (data.paper !== "plain")
         paper.classList.add("paper-" + data.paper + "-dark");
+    }
+    if (b.id === "ai-summary-btn") {
+      if (current().locked) return;
+      const lines = editor.value
+        .split(/[.!?\n]+/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (!lines.length) return current().notify("Önce bir not yaz.");
+      const words = (x: string) =>
+        x.toLocaleLowerCase("tr").match(/[a-zçğıöşü]{4,}/g) || [];
+      const counts = new Map<string, number>();
+      for (const word of words(editor.value))
+        counts.set(word, (counts.get(word) || 0) + 1);
+      const rank = (x: string) =>
+        words(x).reduce((v, w) => v + (counts.get(w) || 0), 0) /
+        Math.sqrt(1 + x.length);
+      const preview = doc.getElementById("formula-preview")!;
+      preview.style.cssText = "display:block";
+      preview.textContent = lines
+        .sort((a, b) => rank(b) - rank(a))
+        .slice(0, 2)
+        .join(". ");
     }
     if (b.id === "new-clean-sheet-btn") {
       if (editor.value.trim()) current().addCard(editor.value);
@@ -1040,6 +1516,13 @@ function bindReader(doc: Document, current: () => Props) {
         } as Record<string, string>
       )[b.id === "insert-template-btn" ? "4blok" : data.cmd || ""];
     if (insert) {
+      if (
+        data.cmd &&
+        !slash.hidden &&
+        editor.value[editor.selectionStart - 1] === "/"
+      )
+        editor.selectionStart--;
+      slash.hidden = true;
       editor.setRangeText(
         insert,
         editor.selectionStart,

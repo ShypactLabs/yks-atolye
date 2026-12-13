@@ -147,8 +147,11 @@ export function bindFormulaLab(doc: Document, addNote: (text: string) => void) {
       render();
     } else if (nextGroup) {
       group = nextGroup;
+      for (const tab of doc.querySelectorAll<HTMLElement>("button[data-group]"))
+        tab.setAttribute("aria-pressed", String(tab === node));
       filter();
     } else if (jumpSearch && search) {
+      group = "all";
       search.value = jumpSearch;
       filter();
       search.focus();

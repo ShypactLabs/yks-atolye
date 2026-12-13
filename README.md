@@ -2,7 +2,7 @@
 
 **Türkçe, yerel PDF çalışma masası ve Markdown defteri.** PDF kitabını aç, fareyle üzerinde çalış, işaretlerini tekrar için sakla ve notlarını kendi klasöründe tut.
 
-[3.9.1 beta 1 · Yeni okuyucu ve açılış düzeltmesi](../../releases/tag/v3.9.1-beta.1) · [Windows x64 kararlı sürümünü indir](../../releases/latest) · [Katkı rehberi](CONTRIBUTING.md) · [Örnek soru paketi](examples/soru-paketi.json)
+[3.9.2 beta 1 · PDF, notlar ve günlük hedefler](../../releases/tag/v3.9.2-beta.1) · [Windows x64 kararlı sürümünü indir](../../releases/latest) · [Katkı rehberi](CONTRIBUTING.md) · [Örnek soru paketi](examples/soru-paketi.json)
 
 ![YKS Atölye’de PDF çalışma masası ve kaynak gösteren yerel belge asistanı](docs/assets/github-onizleme.png)
 
@@ -12,7 +12,13 @@
 
 Uygulama Stitch çalışma masasıyla açılır. PDF kütüphanesi yerel belgeleri gösterir. Günlük hedefler defterdeki görevleri okur ve tamamlanma durumunu notla birlikte kaydeder. PDF ekranı gerçek kalem katmanını, Pomodoro gerçek sayacı kullanır. Sayfa düzenleyici eklenen PDF’lerden yeni bir dosya çıkarır ve özgünleri değiştirmez.
 
-Bu ön sürümde bazı formül, analiz ve diğer yardımcı kontroller mevcut çalışma araçlarına geçiş açar. ZIP’teki bütün örnek kontroller birebir tamamlanmış değildir.
+PDF ekranında küçük resimlerden sayfa seç, yer imi ekle veya yalnızca çizim bulunan sayfaları göster. Sağda not alırken boşluktan sonra `/` yazarak komutları aç. Alıntı Kırp ile kaydettiğin kesitin bağlantısı doğrudan kaynak bölgeye döner.
+
+**Günlük hedefler** ekranı tamamlanan PDF sayfalarını, bugün oluşturulan notları ve günlük odak süresini gösterir. Her tamamlanan sayfa 2, işaretli görev 5, metin notu 3 ve kaydedilmiş çalışma dakikası 1 XP kazandırır. Her 100 XP bir seviyedir. Görev tekrar açıldığında puanı düşer. Molalar sayılmaz. Puanları Ayarlar üzerinden gizleyebilirsin.
+
+![Görev listesi ve çalışma süresi](docs/assets/gunluk-hedefler-392.png)
+
+**Test kapsamı** ve bilinen sınırlar [sürüm notlarında](docs/3.9.2-beta.md).
 
 ## Çalışma masası ve bağlı kesitler
 

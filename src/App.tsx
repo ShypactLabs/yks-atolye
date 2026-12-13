@@ -155,7 +155,7 @@ export default function App() {
     [right, setRight] = useState(false),
     [focus, setFocus] = useState(false),
     [help, setHelp] = useState(false),
-    [sideTab, setSideTab] = useState<"pages" | "marked" | "library">("pages");
+    [sideTab, setSideTab] = useState<"pages" | "marked" | "drawn">("pages");
   const [seconds, setSeconds] = useState(25 * 60),
     [running, setRunning] = useState(false),
     [timerMode, setTimerMode] = useState(25),
@@ -217,7 +217,7 @@ export default function App() {
   const learning = useLearning(notify);
   const [learningOpen, setLearningOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [todayOpen, setTodayOpen] = useState(false);
+
   const [tutor, setTutor] = useState<TutorSelection | null>(null);
   const tutorEpoch = useRef(0);
   const learningFlush = useRef(learning.flush);
@@ -350,7 +350,7 @@ export default function App() {
         setPdf(next);
         setDoc(data.meta);
         setStudioScreen("pdf");
-        setTodayOpen(true);
+
         setState(restored);
         setHistoryVersion((v) => v + 1);
         stopDocumentJob();
@@ -534,10 +534,10 @@ export default function App() {
       observer.disconnect();
       el.removeEventListener("wheel", zoomWheel);
     };
-  }, [doc, left, right, focus, todayOpen]);
+  }, [doc, left, right, focus, studioScreen]);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
+      const target = e.target instanceof HTMLElement ? e.target : document.body;
       const editing =
         target.isContentEditable ||
         target.matches(
@@ -979,7 +979,6 @@ export default function App() {
   const desk = useStudyDesk({
     showPdf: () => {
       setStudioScreen("pdf");
-      setTodayOpen(true);
     },
     pdf,
     doc,
@@ -1025,7 +1024,7 @@ export default function App() {
     if (current.current.doc?.id !== id) return false;
     if (page) go(page);
     setStudioScreen("pdf");
-    setTodayOpen(true);
+
     return true;
   };
   const startTodayTask = async (id: string) => {
@@ -1041,7 +1040,7 @@ export default function App() {
     )
       return;
     learning.start(task.id, "study", seconds / 60);
-    if (!topic.source?.docId) setLearningOpen(true);
+    if (!topic.source?.docId) setStudioScreen("hedefler");
   };
   const tutorLocked = desk.study.mode === "exam" && !!desk.study.strictExam;
   useEffect(() => {
@@ -1056,7 +1055,7 @@ export default function App() {
     tutorEpoch.current++;
     setTutor(null);
     setTool((t) => (t === "aiRegion" ? "pen" : t));
-  }, [doc?.id, state.page, tutorLocked, todayOpen, focus]);
+  }, [doc?.id, state.page, tutorLocked, studioScreen, focus]);
   const pickTutorArea = () => {
     if (tutorLocked) return;
     tutorEpoch.current++;
@@ -1135,7 +1134,7 @@ export default function App() {
       if (
         !doc ||
         !pdf ||
-        todayOpen ||
+        studioScreen !== "pdf" ||
         learningOpen ||
         reviewOpen ||
         tutor ||
@@ -1154,7 +1153,7 @@ export default function App() {
       if (
         !pageSelected ||
         !pdf ||
-        todayOpen ||
+        studioScreen !== "pdf" ||
         learningOpen ||
         reviewOpen ||
         tutor ||
@@ -1187,7 +1186,7 @@ export default function App() {
     },
     quickAnswer: (digit) => {
       if (
-        todayOpen ||
+        studioScreen !== "pdf" ||
         learningOpen ||
         reviewOpen ||
         tutor ||
@@ -1218,7 +1217,12 @@ export default function App() {
       if (tool === "stamp") setTool("select");
     },
     remove: () => {
-      if (pageSelected && !todayOpen && !learningOpen && !reviewOpen) {
+      if (
+        pageSelected &&
+        studioScreen === "pdf" &&
+        !learningOpen &&
+        !reviewOpen
+      ) {
         if (page.marks.length)
           commit(
             state.isolateLayer
@@ -1235,7 +1239,7 @@ export default function App() {
   };
   const [hiddenLayers, setHiddenLayers] = useState<string[]>([]);
   const [tape, setTape] = useState(false);
-  const readerActive = todayOpen && studioScreen === "pdf";
+  const readerActive = studioScreen === "pdf";
   useEffect(() => {
     if (!readerActive) {
       setHiddenLayers([]);
@@ -1355,9 +1359,10 @@ export default function App() {
     >
       <div className="window-bar">
         <span>
-          <BookOpen size={14} /> YKS Atölye
+          <img width={20} height={20} src="./stitch/simge.jpg" alt="" />{" "}
+          YKS-Atölye
         </span>
-        <span>Kişisel çalışma alanın</span>
+        <span>PDF &amp; Not Stüdyosu · 3.9.2 β</span>
       </div>
       <input
         ref={fileInput}
@@ -1369,96 +1374,13 @@ export default function App() {
           e.target.value = "";
         }}
       />
-      {doc && pdf && !todayOpen && (
-        <header className="topbar">
-          <div className="brand">
-            <span className="brand-icon">
-              <BookOpen size={23} />
-            </span>
-            <div>
-              atölye<span>YKS ÇALIŞMA MASASI</span>
-            </div>
-            <span className="personal-tag">kişisel</span>
-          </div>
-          <div className="document-title">
-            {doc ? (
-              <>
-                <FileText size={16} />
-                <span>{doc.name}</span>
-                <span className="saved">
-                  <Check size={13} />
-                  {saveStatus}
-                </span>
-              </>
-            ) : (
-              <span className="muted">Çalışma masası</span>
-            )}
-          </div>
-          <div className="top-actions">
-            {doc && (
-              <button
-                className="button secondary"
-                onClick={() => {
-                  setStudioScreen("masa");
-                  setTodayOpen((v) => !v);
-                }}
-              >
-                {todayOpen ? "PDF’ye dön" : "Bugün"}
-              </button>
-            )}
-
-            <button
-              className="button secondary"
-              onClick={() => setLearningOpen(true)}
-            >
-              <BookOpen size={16} /> Öğrenme
-            </button>
-            {!doc && (
-              <button
-                className="button secondary"
-                onClick={() => {
-                  desk.setOpen((v) => !v);
-                  desk.setTab("notes");
-                }}
-              >
-                <BookOpen size={16} /> Defter
-              </button>
-            )}
-            <Button
-              icon={Moon}
-              label="Görünüm ve okuma ayarları"
-              caption="Görünüm"
-              onClick={() => setComfortOpen(true)}
-              active={comfortOpen}
-            />
-            <Button
-              icon={HelpCircle}
-              label="Kısayollar ve yardım"
-              onClick={() => setHelp(true)}
-            />
-            <button
-              className="button secondary"
-              disabled={busy}
-              onClick={importPdf}
-            >
-              <Plus size={16} /> PDF aç
-            </button>
-            {doc && (
-              <button
-                className="button primary"
-                onClick={exportPdf}
-                disabled={busy}
-              >
-                <Download size={16} /> PDF dışa aktar
-              </button>
-            )}
-          </div>
-        </header>
-      )}
-      {!doc || !pdf || todayOpen ? (
+      <div className="studio-layout">
         <StitchWorkspace
           screen={studioScreen}
-          navigate={setStudioScreen}
+          navigate={(id) => {
+            desk.setOpen(false);
+            setStudioScreen(id);
+          }}
           library={library}
           cards={desk.cards}
           learning={learning}
@@ -1467,8 +1389,16 @@ export default function App() {
           answer={desk.answer}
           nextQuestion={() => desk.next()}
           question={desk.activeQuestion ?? undefined}
-          quickNote={desk.quickNote?.body || ""}
-          saveQuickNote={desk.writeQuickNote}
+          quickNote={
+            studioScreen === "pomodoro" && doc
+              ? page.note
+              : desk.quickNote?.body || ""
+          }
+          saveQuickNote={
+            studioScreen === "pomodoro" && doc
+              ? (note) => updatePage({ note })
+              : desk.writeQuickNote
+          }
           paperDark={appearance.paper === "night"}
           flipPaper={() =>
             setAppearance((old) => ({
@@ -1488,7 +1418,6 @@ export default function App() {
             void openSource(id).then((ok) => {
               if (ok) {
                 setStudioScreen("pdf");
-                setTodayOpen(true);
               }
             })
           }
@@ -1497,6 +1426,192 @@ export default function App() {
           pdfCount={state.pageCount}
           changePage={go}
           pdfBoard={renderPdfBoard(650)}
+          documentId={doc?.id}
+          markCount={page.marks.length}
+          readerRail={
+            <div className="studio-search">
+              <div className="rail-switch">
+                {(["pages", "marked", "drawn"] as const).map((tab, i) => (
+                  <button
+                    key={tab}
+                    aria-pressed={sideTab === tab}
+                    onClick={() => setSideTab(tab)}
+                  >
+                    {["Sayfa", "Yer İmi", "Çizim"][i]}
+                  </button>
+                ))}
+              </div>
+              <button
+                aria-label="Yer imi ekle"
+                aria-pressed={page.flag === "review"}
+                onClick={() =>
+                  updatePage({ flag: page.flag === "review" ? "" : "review" })
+                }
+              >
+                {page.flag === "review"
+                  ? "★ Yer imini kaldır"
+                  : "☆ Yer imi ekle"}
+              </button>
+
+              <input
+                type="number"
+                aria-label="Sayfa numarası"
+                min={1}
+                max={state.pageCount}
+                key={state.page}
+                defaultValue={state.page}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") go(e.currentTarget.valueAsNumber || 1);
+                }}
+              />
+              <button
+                onClick={() =>
+                  updatePage({ flag: page.flag === "done" ? "" : "done" })
+                }
+              >
+                {page.flag === "done" ? "✓ Tamamlandı" : "Sayfayı bitir"}
+              </button>
+              <div className="search-box">
+                <Search size={14} />
+                <input
+                  aria-label="PDF içinde ara"
+                  placeholder="PDF içinde ara…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !searching) void search();
+                  }}
+                />
+                <button
+                  onClick={() => void search()}
+                  disabled={searching}
+                  title="Ara"
+                >
+                  {searching ? (
+                    <span className="spinner" />
+                  ) : (
+                    <ChevronRight size={15} />
+                  )}
+                </button>
+              </div>
+              <label className="pdf-ocr-option">
+                <input
+                  type="checkbox"
+                  checked={searchOcr}
+                  onChange={(e) => setSearchOcr(e.target.checked)}
+                  disabled={searching}
+                />{" "}
+                Taranmış sayfaları da oku
+              </label>
+              <button
+                className="pdf-ask"
+                disabled={!query.trim() || searching}
+                onClick={() => void search("semantic")}
+              >
+                Anlamla ara
+              </button>
+              {searching && indexProgress && (
+                <small className="pdf-index-status" role="status">
+                  {indexProgress}
+                </small>
+              )}
+              {!tutorLocked && (
+                <button
+                  className="pdf-ask"
+                  disabled={!query.trim() || searching}
+                  onClick={() => void search("ask")}
+                >
+                  Belgeye sor
+                </button>
+              )}
+              {documentReply && (
+                <section className="pdf-source-reply" aria-label="Belge yanıtı">
+                  {!documentReply.length && (
+                    <p>Kaynaklar bu soruyu yanıtlamak için yetersiz.</p>
+                  )}
+                  {documentReply.map((claim, i) => (
+                    <div className="pdf-claim" key={i}>
+                      <p>{claim.text}</p>
+                      {claim.sources.map((hit) => (
+                        <button
+                          key={hit.page + ":" + hit.paragraph}
+                          title={hit.text}
+                          onClick={() => go(hit.page)}
+                        >
+                          s. {hit.page} · §{hit.paragraph}
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </section>
+              )}
+              {(searching || searchResults.length > 0) && (
+                <div className="search-results pdf-source-results">
+                  <button
+                    onClick={() => {
+                      searchToken.current++;
+                      stopDocumentJob();
+                      setSearching(false);
+                      setSearchResults([]);
+                      setDocumentReply(null);
+                    }}
+                  >
+                    {searching ? "Aramayı durdur" : "Sonuçları temizle"}
+                  </button>
+                  {searchResults.map((hit) => (
+                    <div
+                      className="pdf-source-hit"
+                      key={hit.page + ":" + hit.paragraph}
+                    >
+                      <button onClick={() => go(hit.page)}>
+                        s. {hit.page} · §{hit.paragraph}
+                        {hit.ocr ? " · OCR" : ""}
+                      </button>
+                      <small title={hit.text}>
+                        {hit.text.length > 130
+                          ? hit.text.slice(0, 130) + "…"
+                          : hit.text}
+                      </small>
+                      <button
+                        aria-label={`Sayfa ${hit.page} bölüm ${hit.paragraph} metnini kopyala`}
+                        onClick={() =>
+                          void window.desktop
+                            ?.copyPageText(hit.text)
+                            .then(() => notify("Kaynak metin kopyalandı."))
+                            .catch(() => notify("Kaynak kopyalanamadı."))
+                        }
+                      >
+                        Kopyala
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="studio-thumbs">
+                {pdf &&
+                  Array.from({ length: state.pageCount }, (_, i) => i + 1)
+                    .filter((n) =>
+                      sideTab === "pages"
+                        ? Math.abs(n - state.page) <= 2
+                        : sideTab === "drawn"
+                          ? !!state.pages[n]?.marks.length
+                          : state.pages[n]?.flag === "review",
+                    )
+                    .map((n) => (
+                      <Thumbnail
+                        key={n}
+                        pdf={pdf}
+                        page={n}
+                        data={state.pages[n]}
+                        night={appearance.paper === "night"}
+                        active={state.page === n}
+                        onClick={() => go(n)}
+                      />
+                    ))}
+              </div>
+            </div>
+          }
+
           locked={tutorLocked}
           layerChange={(id, show) =>
             setHiddenLayers((old) =>
@@ -1512,13 +1627,6 @@ export default function App() {
           }
           penColor={actualColor}
           colorChange={tool === "highlighter" ? setHighlightColor : setColor}
-          bookmark={() => {
-            updatePage({ flag: page.flag === "review" ? "" : "review" });
-            notify(
-              page.flag === "review" ? "Yer imi kaldırıldı" : "Yer imi eklendi",
-            );
-          }}
-
           pdfTool={(value) => {
             if (value !== "formula") setTape(value === "tape");
             if (value === "tape") setTool("rect");
@@ -1540,9 +1648,25 @@ export default function App() {
             }
           }}
           addTask={(title, tag) =>
-            desk.makeCard({ title, body: "- [ ] " + title, tags: tag }, false)
+            desk.makeCard(
+              {
+                title,
+                body: "- [ ] " + title,
+                tags: tag,
+                region:
+                  desk.sourceRegion?.docId === doc?.id &&
+                  desk.sourceRegion?.page === state.page
+                    ? desk.sourceRegion?.region
+                    : undefined,
+              },
+              false,
+            )
           }
           editNote={(id, body) => desk.patchCard(id, { body })}
+          openScan={async (file) => {
+            setSearchOcr(true);
+            await ingestFile(file);
+          }}
           importFile={(file) => void ingestFile(file)}
           action={(action) => {
             switch (action) {
@@ -1550,37 +1674,29 @@ export default function App() {
                 void importPdf().then(() => {
                   if (current.current.pdf) {
                     setStudioScreen("pdf");
-                    setTodayOpen(true);
                   }
                 });
-                break;
-              case "resume":
-                if (pdf) setTodayOpen(false);
-                else if (library[0]) void openSource(library[0].id);
-                else void importPdf();
                 break;
               case "export":
                 if (pdf) void exportPdf();
                 else notify("Önce PDF aç.");
                 break;
-              case "plan":
-                setLearningOpen(true);
+              case "ocr":
+                setSearchOcr(true);
+                if (pdf) setStudioScreen("pdf");
+                else void importPdf();
                 break;
-              case "review":
-                setReviewOpen(true);
+              case "solve":
+                pickTutorArea();
+                notify("Çözüm için sorunun çevresini çiz.");
                 break;
-              case "settings":
-                setComfortOpen(true);
+              case "question":
+                desk.setTab("questions");
+                desk.setOpen(true);
                 break;
-              case "formula":
-                desk.setFormula("math");
-                break;
-              case "pages":
-                if (pdf) {
-                  setTodayOpen(false);
-                  desk.setTab("tools");
-                  desk.setOpen(true);
-                } else notify("Önce düzenlenecek PDF’yi aç.");
+              case "notebook":
+                desk.setTab("notes");
+                desk.setOpen(true);
                 break;
               case "note":
                 desk.makeCard();
@@ -1591,770 +1707,8 @@ export default function App() {
             }
           }}
         />
-      ) : (
-        <>
-          <div className="toolbar">
-            <div className="tool-group">
-              <Button
-                icon={PanelLeftClose}
-                label="Sol paneli aç / kapat"
-                onClick={() => setLeft((v) => !v)}
-              />
-              <span className="separator" />
-              <ToolStrip tool={tool} onChange={setTool} />
-              <Button
-                icon={Settings2}
-                label="Kalem ayarları"
-                onClick={() => {
-                  setRight((v) => (inspector === "pen" ? !v : true));
-                  setInspector("pen");
-                }}
-                active={right && inspector === "pen"}
-              />
-            </div>
-            <div className="tool-group palette">
-              {colors.map((c) => (
-                <button
-                  key={c}
-                  className={`swatch ${actualColor === c ? "selected" : ""}`}
-                  style={
-                    {
-                      "--swatch": displayColor(c, appearance.paper === "night"),
-                    } as React.CSSProperties
-                  }
-                  onClick={() =>
-                    tool === "highlighter" ? setHighlightColor(c) : setColor(c)
-                  }
-                  aria-label={`Renk ${c}`}
-                  title={c}
-                />
-              ))}
-              <label className="custom-color" title="Özel renk">
-                <input
-                  type="color"
-                  value={actualColor}
-                  onChange={(e) =>
-                    tool === "highlighter"
-                      ? setHighlightColor(e.target.value)
-                      : setColor(e.target.value)
-                  }
-                />
-                <Plus size={13} />
-              </label>
-            </div>
-            <div className="tool-group">
-              <Button
-                icon={Undo2}
-                label="Geri al (Ctrl+Z)"
-                caption="Geri al"
-                onClick={undo}
-                disabled={!h?.past.length}
-              />
-              <Button
-                icon={Redo2}
-                label="Yinele (Ctrl+Y)"
-                caption="Yinele"
-                onClick={redo}
-                disabled={!h?.future.length}
-              />
-              <span className="separator" />
-              <Button
-                icon={StickyNote}
-                label="Notlar ve sayfa işaretleri"
-                caption="Notlar"
-                onClick={() => {
-                  setRight((v) => (inspector === "notes" ? !v : true));
-                  setInspector("notes");
-                }}
-                active={right && inspector === "notes"}
-              />
-              <Button
-                icon={Focus}
-                label={focus ? "Odak modundan çık" : "Odak modu"}
-                onClick={() => setFocus((v) => !v)}
-                active={focus}
-              />
-            </div>
-          </div>
-          <StudyBar desk={desk} setTool={setTool} tool={tool} />
-          {!focus && visibleEdges.bottom && (
-            <QuickStudy
-              desk={desk}
-              noteOpen={quickNoteOpen}
-              setNoteOpen={setQuickNoteOpen}
-              onTutor={openTutor}
-              tool={tool}
-            />
-          )}
-          <div className="desk">
-            {left && !focus && (
-              <aside
-                className="sidebar left-sidebar"
-                data-research={
-                  searching ||
-                  searchResults.length > 0 ||
-                  Boolean(documentReply)
-                }
-              >
-                <div className="sidebar-tabs">
-                  <button
-                    className={sideTab === "pages" ? "active" : ""}
-                    onClick={() => setSideTab("pages")}
-                  >
-                    Sayfalar
-                  </button>
-                  <button
-                    className={sideTab === "marked" ? "active" : ""}
-                    onClick={() => setSideTab("marked")}
-                    title="İşaretli sayfalar"
-                  >
-                    <Bookmark size={16} />
-                  </button>
-                  <button
-                    className={sideTab === "library" ? "active" : ""}
-                    onClick={() => {
-                      setSideTab("library");
-                      loadLibrary();
-                    }}
-                    title="Kütüphanem"
-                  >
-                    <BookOpen size={16} />
-                  </button>
-                </div>
-                {sideTab === "pages" ? (
-                  <>
-                    <div className="search-box">
-                      <Search size={14} />
-                      <input
-                        aria-label="PDF içinde ara"
-                        placeholder="PDF içinde ara…"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !searching) void search();
-                        }}
-                      />
-                      <button
-                        onClick={() => void search()}
-                        disabled={searching}
-                        title="Ara"
-                      >
-                        {searching ? (
-                          <span className="spinner" />
-                        ) : (
-                          <ChevronRight size={15} />
-                        )}
-                      </button>
-                    </div>
-                    <label className="pdf-ocr-option">
-                      <input
-                        type="checkbox"
-                        checked={searchOcr}
-                        onChange={(e) => setSearchOcr(e.target.checked)}
-                        disabled={searching}
-                      />{" "}
-                      Taranmış sayfaları da oku
-                    </label>
-                    <button
-                      className="pdf-ask"
-                      disabled={!query.trim() || searching}
-                      onClick={() => void search("semantic")}
-                    >
-                      Anlamla ara
-                    </button>
-                    {searching && indexProgress && (
-                      <small className="pdf-index-status" role="status">
-                        {indexProgress}
-                      </small>
-                    )}
-                    {!tutorLocked && (
-                      <button
-                        className="pdf-ask"
-                        disabled={!query.trim() || searching}
-                        onClick={() => void search("ask")}
-                      >
-                        Belgeye sor
-                      </button>
-                    )}
-                    {documentReply && (
-                      <section
-                        className="pdf-source-reply"
-                        aria-label="Belge yanıtı"
-                      >
-                        {!documentReply.length && (
-                          <p>Kaynaklar bu soruyu yanıtlamak için yetersiz.</p>
-                        )}
-                        {documentReply.map((claim, i) => (
-                          <div className="pdf-claim" key={i}>
-                            <p>{claim.text}</p>
-                            {claim.sources.map((hit) => (
-                              <button
-                                key={hit.page + ":" + hit.paragraph}
-                                title={hit.text}
-                                onClick={() => go(hit.page)}
-                              >
-                                s. {hit.page} · §{hit.paragraph}
-                              </button>
-                            ))}
-                          </div>
-                        ))}
-                      </section>
-                    )}
-                    {(searching || searchResults.length > 0) && (
-                      <div className="search-results pdf-source-results">
-                        <button
-                          onClick={() => {
-                            searchToken.current++;
-                            stopDocumentJob();
-                            setSearching(false);
-                            setSearchResults([]);
-                            setDocumentReply(null);
-                          }}
-                        >
-                          {searching ? "Aramayı durdur" : "Sonuçları temizle"}
-                        </button>
-                        {searchResults.map((hit) => (
-                          <div
-                            className="pdf-source-hit"
-                            key={hit.page + ":" + hit.paragraph}
-                          >
-                            <button onClick={() => go(hit.page)}>
-                              s. {hit.page} · §{hit.paragraph}
-                              {hit.ocr ? " · OCR" : ""}
-                            </button>
-                            <small title={hit.text}>
-                              {hit.text.length > 130
-                                ? hit.text.slice(0, 130) + "…"
-                                : hit.text}
-                            </small>
-                            <button
-                              aria-label={`Sayfa ${hit.page} bölüm ${hit.paragraph} metnini kopyala`}
-                              onClick={() =>
-                                void window.desktop
-                                  ?.copyPageText(hit.text)
-                                  .then(() =>
-                                    notify("Kaynak metin kopyalandı."),
-                                  )
-                                  .catch(() => notify("Kaynak kopyalanamadı."))
-                              }
-                            >
-                              Kopyala
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    <div className="page-count">
-                      {state.pageCount} SAYFA <span>PDF</span>
-                    </div>
-                    <div className="thumbnails">
-                      {Array.from({ length: state.pageCount }, (_, i) => (
-                        <Thumbnail
-                          key={i + 1}
-                          pdf={pdf}
-                          night={appearance.paper === "night"}
-                          page={i + 1}
-                          data={state.pages[i + 1]}
-                          active={state.page === i + 1}
-                          onClick={() => go(i + 1)}
-                        />
-                      ))}
-                    </div>
-                  </>
-                ) : sideTab === "marked" ? (
-                  <div className="marked-list">
-                    <h4>Tekrar listem</h4>
-                    {marked.length ? (
-                      marked.map(([n, p]) => (
-                        <button onClick={() => go(Number(n))} key={n}>
-                          <span className={`status-dot ${p.flag}`} />
-                          <div>
-                            Sayfa {n}
-                            <small>
-                              {p.flag === "review"
-                                ? "Tekrar bak"
-                                : p.flag === "wrong"
-                                  ? "Yanlışlarım"
-                                  : "Tamamlandı"}
-                            </small>
-                          </div>
-                          <ChevronRight size={14} />
-                        </button>
-                      ))
-                    ) : (
-                      <p>
-                        Sağ panelden bir sayfayı işaretle. Tekrar bakacakların
-                        burada toplansın.
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div className="library-list">
-                    <h4>Kütüphanem</h4>
-                    {library.map((d) => (
-                      <button
-                        key={d.id}
-                        onClick={() => open(d.id)}
-                        disabled={busy}
-                      >
-                        <FileText size={17} />
-                        <span>{d.name}</span>
-                      </button>
-                    ))}
-                    <button onClick={restore}>
-                      <Upload size={17} /> Yedek aç
-                    </button>
-                  </div>
-                )}
-                <div className="sidebar-footer">
-                  <ShieldCheck size={13} /> Yalnızca bu bilgisayarda
-                </div>
-              </aside>
-            )}
-            <main className="workspace" ref={workspace}>
-              <div className="paper-heading">
-                <span>{doc.name.replace(/\.pdf$/i, "")}</span>
-                <span>SAYFA {String(state.page).padStart(2, "0")}</span>
-              </div>
-              {renderPdfBoard(viewportWidth)}
-              <div className="paper-caption">
-                {tool === "eraser"
-                  ? "Bir çizgiye dokunarak tamamını sil."
-                  : tool === "hand"
-                    ? "Sayfayı sürükleyerek taşı."
-                    : "Sağ tık: silgi · Boşluk + sürükle: taşı · Shift: düz çizgi / eşit şekil"}
-              </div>
-            </main>
-            {right && !focus && (
-              <aside className="sidebar right-sidebar" data-tab={inspector}>
-                <div className="inspector-tabs">
-                  <button
-                    className={inspector === "pen" ? "active" : ""}
-                    onClick={() => setInspector("pen")}
-                  >
-                    Kalem
-                  </button>
-                  <button
-                    className={inspector === "notes" ? "active" : ""}
-                    onClick={() => setInspector("notes")}
-                  >
-                    Notlar
-                  </button>
-                  <button
-                    className={inspector === "timer" ? "active" : ""}
-                    onClick={() => setInspector("timer")}
-                  >
-                    Odak
-                  </button>
-                  <Button
-                    icon={X}
-                    label="Ayar panelini kapat"
-                    onClick={() => setRight(false)}
-                  />
-                </div>
-                <section className="settings-section">
-                  <div className="section-heading">
-                    <span>KALEM KUTUSU</span>
-                    <Settings2 size={15} />
-                  </div>
-                  <h3>{tools.find((t) => t.id === tool)?.name}</h3>
-                  <div className="stroke-preview">
-                    <svg width="210" height="44" viewBox="0 0 210 44">
-                      <path
-                        d="M 15 29 C 45 6 54 42 85 22 S 125 12 146 24 S 174 32 195 15"
-                        stroke={displayColor(
-                          actualColor,
-                          appearance.paper === "night",
-                        )}
-                        strokeWidth={Math.min(actualSize, 20)}
-                        strokeLinecap="round"
-                        fill="none"
-                        opacity={tool === "highlighter" ? opacity : 1}
-                      />
-                    </svg>
-                  </div>
-                  <label className="range-label">
-                    Kalınlık <strong>{actualSize.toFixed(1)} pt</strong>
-                  </label>
-                  <input
-                    aria-label="Kalem kalınlığı"
-                    type="range"
-                    min={tool === "highlighter" ? 6 : 0.6}
-                    max={tool === "highlighter" ? 40 : 12}
-                    step="0.2"
-                    value={actualSize}
-                    onChange={(e) =>
-                      tool === "highlighter"
-                        ? setHighlightSize(+e.target.value)
-                        : setPenSize(+e.target.value)
-                    }
-                  />
-                  <div className="size-presets">
-                    {(tool === "highlighter"
-                      ? [10, 18, 28]
-                      : [1.2, 2.4, 4, 7]
-                    ).map((n) => (
-                      <button
-                        className={actualSize === n ? "active" : ""}
-                        key={n}
-                        onClick={() =>
-                          tool === "highlighter"
-                            ? setHighlightSize(n)
-                            : setPenSize(n)
-                        }
-                      >
-                        <i
-                          style={{
-                            height: Math.min(n, 12),
-                            width: Math.min(n, 12),
-                          }}
-                        />
-                        {n}
-                      </button>
-                    ))}
-                  </div>
-                  {tool === "highlighter" ? (
-                    <>
-                      <label className="range-label">
-                        Saydamlık <strong>%{Math.round(opacity * 100)}</strong>
-                      </label>
-                      <input
-                        aria-label="Fosforlu kalem saydamlığı"
-                        type="range"
-                        min="0.1"
-                        max="0.7"
-                        step="0.05"
-                        value={opacity}
-                        onChange={(e) => setOpacity(+e.target.value)}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <label className="range-label">
-                        Çizgi yumuşatma{" "}
-                        <strong>%{Math.round(smoothing * 100)}</strong>
-                      </label>
-                      <input
-                        aria-label="Çizgi yumuşatma"
-                        type="range"
-                        min="0"
-                        max="0.9"
-                        step="0.05"
-                        value={smoothing}
-                        onChange={(e) => setSmoothing(+e.target.value)}
-                      />
-                      <label className="toggle-label">
-                        Hıza göre kalınlık{" "}
-                        <input
-                          type="checkbox"
-                          checked={pressure}
-                          onChange={(e) => setPressure(e.target.checked)}
-                        />
-                      </label>
-                    </>
-                  )}
-                  <p className="microcopy">
-                    {pressure
-                      ? "Fare hızıyla değişen doğal çizgi."
-                      : "Sabit kalınlık; küçük formül ve rakamlar için."}
-                  </p>
-                </section>
-                <section className="page-section">
-                  <div className="section-heading">
-                    <span>BU SAYFA</span>
-                    <span className="page-label">{state.page}</span>
-                  </div>
-                  <div className="page-flags">
-                    <button
-                      title="Tekrar bak"
-                      className={
-                        page.flag === "review" ? "review selected" : ""
-                      }
-                      onClick={() =>
-                        updatePage({
-                          flag: page.flag === "review" ? "" : "review",
-                        })
-                      }
-                    >
-                      <Bookmark size={17} />
-                      <span>Tekrar bak</span>
-                    </button>
-                    <button
-                      title="Yanlışlarım"
-                      className={page.flag === "wrong" ? "wrong selected" : ""}
-                      onClick={() =>
-                        updatePage({
-                          flag: page.flag === "wrong" ? "" : "wrong",
-                        })
-                      }
-                    >
-                      <CircleAlert size={17} />
-                      <span>Yanlışım var</span>
-                    </button>
-                    <button
-                      title="Tamamlandı"
-                      className={page.flag === "done" ? "done selected" : ""}
-                      onClick={() =>
-                        updatePage({ flag: page.flag === "done" ? "" : "done" })
-                      }
-                    >
-                      <CheckCheck size={17} />
-                      <span>Tamamlandı</span>
-                    </button>
-                  </div>
-                  <label className="note-label" htmlFor="page-note">
-                    Kenar notum
-                  </label>
-                  <textarea
-                    id="page-note"
-                    placeholder="Bir formül, bir ipucu, bir hatırlatma…"
-                    value={page.note}
-                    onChange={(e) => updatePage({ note: e.target.value })}
-                  />
-                  <div className="note-hint">
-                    Notların bu sayfayla birlikte kaydedilir.
-                  </div>
-                </section>
-                <section className="timer-section">
-                  <div className="section-heading">
-                    <span>ODAK ZAMANI</span>
-                    <Clock3 size={15} />
-                  </div>
-                  <div className="timer-modes">
-                    {[25, 50, 5].map((n) => (
-                      <button
-                        key={n}
-                        className={timerMode === n ? "active" : ""}
-                        onClick={() => {
-                          setRunning(false);
-                          setTimerMode(n);
-                          setSeconds(n * 60);
-                        }}
-                      >
-                        {n === 5 ? (
-                          <>
-                            <Coffee size={12} /> Mola
-                          </>
-                        ) : (
-                          `${n} dk`
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="timer-digits">
-                    {String(Math.floor(seconds / 60)).padStart(2, "0")}
-                    <span>:</span>
-                    {String(seconds % 60).padStart(2, "0")}
-                  </div>
-                  <div className="timer-actions">
-                    <button
-                      className="timer-play"
-                      onClick={() => {
-                        if (!seconds) setSeconds(timerMode * 60);
-                        setRunning((v) => !v);
-                      }}
-                    >
-                      {running ? <Pause size={14} /> : <Play size={14} />}{" "}
-                      {running ? "Duraklat" : "Odaklan"}
-                    </button>
-                    <Button
-                      icon={RotateCcw}
-                      label="Sayacı sıfırla"
-                      onClick={() => {
-                        setRunning(false);
-                        setSeconds(timerMode * 60);
-                      }}
-                    />
-                  </div>
-                  <div className="study-progress">
-                    <span>
-                      <i className="green-dot" />
-                      {stats.filter((p) => p.flag === "done").length} sayfa
-                      tamamlandı
-                    </span>
-                    <strong>{state.minutes} dk</strong>
-                  </div>
-                </section>
-                <section className="backup-section">
-                  <button onClick={backup}>
-                    <Archive size={16} />
-                    <span>
-                      Düzenlenebilir yedek al
-                      <small>PDF + çizimler + notlar · .yks</small>
-                    </span>
-                    <ArrowUpRight size={14} />
-                  </button>
-                </section>
-              </aside>
-            )}
-            {!focus && quickNoteOpen && (
-              <aside className="quick-note" aria-label="Ortak çalışma notu">
-                <div>
-                  <strong>Çalışma notum</strong>
-                  <button
-                    onClick={() => setQuickNoteOpen(false)}
-                    aria-label="Çalışma notunu kapat"
-                  >
-                    ×
-                  </button>
-                </div>
-                <textarea
-                  aria-label="Sayfalar arası çalışma notu"
-                  disabled={!desk.notesReady}
-                  placeholder="Her sayfada aynı not…"
-                  value={desk.quickNote?.body || ""}
-                  onChange={(e) => desk.writeQuickNote(e.target.value)}
-                />
-              </aside>
-            )}
-            <StudyPanel
-              desk={desk}
-              color={actualColor}
-              setTool={setTool}
-              hideDock={focus}
-              onExtract={extractPages}
-              markLayer={state.markLayer || "first"}
-              isolateLayer={state.isolateLayer || false}
-              onLayerChange={setMarkLayer}
-            />
-          </div>
-          {pageSelected && !todayOpen && (
-            <div className="page-selection-status" role="status">
-              Sayfa {state.page} seçili ·{" "}
-              {
-                page.marks.filter(
-                  (mark) =>
-                    !state.isolateLayer ||
-                    (mark.layer || "first") === (state.markLayer || "first"),
-                ).length
-              }{" "}
-              çizim · Ctrl+C: metni kopyala
-            </div>
-          )}
-          <footer className="statusbar">
-            <div className="status-left">
-              <span
-                className={`status-dot ${saveStatus === "Kaydedildi" ? "done" : "review"}`}
-              />
-              {saveStatus}
-              <span className="separator" />
-              {page.marks.length} çizim
-              <span className="status-dim">
-                {Math.round(pageSize[0])} × {Math.round(pageSize[1])} pt
-              </span>
-            </div>
-            <div className="pagination">
-              <Button
-                icon={ChevronLeft}
-                label="Önceki sayfa"
-                disabled={desk.study.mode === "free" && state.page === 1}
-                onClick={() =>
-                  desk.study.mode === "free"
-                    ? go(state.page - 1)
-                    : desk.next(-1)
-                }
-              />
-              <input
-                aria-label="Sayfa numarası"
-                value={pageInput}
-                onChange={(e) => setPageInput(e.target.value)}
-                onBlur={() => {
-                  const n = parseInt(pageInput);
-                  if (Number.isFinite(n)) go(n);
-                  else setPageInput(String(state.page));
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                }}
-              />
-              <span>/ {state.pageCount}</span>
-              <Button
-                icon={ChevronRight}
-                label="Sonraki sayfa"
-                disabled={
-                  desk.study.mode === "free" && state.page === state.pageCount
-                }
-                onClick={() =>
-                  desk.study.mode === "free" ? go(state.page + 1) : desk.next(1)
-                }
-              />
-            </div>
-            <div className="zoom-controls">
-              <button
-                className="paper-mode-button"
-                onClick={() =>
-                  setAppearance((a) => ({
-                    ...a,
-                    paper: a.paper === "original" ? "night" : "original",
-                  }))
-                }
-                title="Sayfanın özgün renklerini aç / kapat"
-              >
-                <Moon size={14} />
-                {appearance.paper === "original"
-                  ? "Koyu sayfa"
-                  : "Özgün renkler"}
-              </button>
-              <Button
-                icon={ZoomOut}
-                label="Uzaklaştır"
-                onClick={() =>
-                  setState((s) => ({
-                    ...s,
-                    zoom: Math.max(0.2, s.zoom - 0.15),
-                  }))
-                }
-              />
-              <span>%{Math.round(state.zoom * 100)}</span>
-              <Button
-                icon={ZoomIn}
-                label="Yakınlaştır"
-                onClick={() =>
-                  setState((s) => ({ ...s, zoom: Math.min(4, s.zoom + 0.15) }))
-                }
-              />
-              <Button
-                icon={Maximize}
-                label="Genişliğe sığdır"
-                onClick={() => {
-                  setState((s) => ({ ...s, zoom: 1 }));
-                  workspace.current?.scrollTo({ left: 0, top: 0 });
-                }}
-              />
-              <Button
-                icon={RectangleVertical}
-                label="Sayfanın tamamını göster"
-                onClick={() => {
-                  const el = workspace.current;
-                  if (!el) return;
-                  const scale = (el.clientHeight - 112) / pageSize[1];
-                  setState((s) => ({
-                    ...s,
-                    zoom: Math.max(
-                      0.2,
-                      Math.min(4, scale / (viewportWidth / pageSize[0])),
-                    ),
-                  }));
-                  el.scrollTo({ top: 0, left: 0 });
-                }}
-              />
-              <Button
-                icon={Scan}
-                label="Tam ekran (F11)"
-                onClick={() => {
-                  if (document.fullscreenElement) document.exitFullscreen();
-                  else
-                    document.documentElement
-                      .requestFullscreen()
-                      .catch(() => {});
-                }}
-              />
-            </div>
-          </footer>
-        </>
-      )}
-      {(!doc || !pdf || todayOpen) && (
         <StudyPanel
+          hideDock={!!desk.formula}
           desk={desk}
           color={actualColor}
           setTool={setTool}
@@ -2362,8 +1716,8 @@ export default function App() {
           isolateLayer={state.isolateLayer || false}
           onLayerChange={setMarkLayer}
         />
-      )}
-      {learning.running && (
+      </div>
+      {learning.running && studioScreen !== "pomodoro" && (
         <div
           className="session-chip"
           role="group"
@@ -2404,92 +1758,6 @@ export default function App() {
             });
             setTutor(null);
           }}
-        />
-      )}
-      {reviewOpen && (
-        <ReviewRun
-          initial={reviewQueue(desk.cards, learning.now)}
-          onGrade={desk.patchCard}
-          onClose={() => setReviewOpen(false)}
-          onSource={(id, page) =>
-            void openSource(id, page).then((ok) => {
-              if (ok) setReviewOpen(false);
-            })
-          }
-        />
-      )}
-      {learningOpen && (
-        <LearningPanel
-          l={learning}
-          d={desk}
-          doc={doc}
-          page={state.page}
-          onClose={() => setLearningOpen(false)}
-          notify={notify}
-          openSource={async (id, p) => {
-            if (current.current.doc?.id !== id) {
-              await open(id);
-              await new Promise<void>((resolve) =>
-                requestAnimationFrame(() => resolve()),
-              );
-            }
-            if (p && current.current.doc?.id === id) go(p);
-          }}
-        />
-      )}
-      {pdf && !todayOpen && (
-        <div className="layout-float">
-          <button
-            title="Ekran düzeni"
-            aria-label="Ekran düzeni"
-            onClick={() => setLayoutOpen(!layoutOpen)}
-          >
-            <Settings2 size={16} />
-          </button>
-          {layoutOpen && (
-            <div className="layout-menu">
-              <button
-                onClick={() => setVisibleEdges((v) => ({ ...v, top: !v.top }))}
-              >
-                Üst · {visibleEdges.top ? "açık" : "kapalı"}
-              </button>
-              <button onClick={() => setLeft(!left)}>
-                Sol · {left ? "açık" : "kapalı"}
-              </button>
-              <button
-                onClick={() => {
-                  const any = desk.open || right || quickNoteOpen;
-                  setRight(false);
-                  setQuickNoteOpen(false);
-                  desk.setOpen(!any);
-                }}
-              >
-                Sağ · {desk.open || right || quickNoteOpen ? "açık" : "kapalı"}
-              </button>
-              <button
-                onClick={() =>
-                  setVisibleEdges((v) => ({ ...v, bottom: !v.bottom }))
-                }
-              >
-                Alt · {visibleEdges.bottom ? "açık" : "kapalı"}
-              </button>
-              <button
-                onClick={() => {
-                  setFocus(!focus);
-                  setLayoutOpen(false);
-                }}
-              >
-                {focus ? "Odaktan çık" : "Yalnız PDF"}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-      {comfortOpen && (
-        <ComfortPanel
-          value={appearance}
-          onChange={setAppearance}
-          onClose={() => setComfortOpen(false)}
         />
       )}
       {busy && (

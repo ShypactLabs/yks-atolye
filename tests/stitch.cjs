@@ -88,7 +88,11 @@ const { PDFDocument } = require("pdf-lib");
     pdf.addPage([300, 400]);
     const bytes = await pdf.save();
     await writeFile(source, bytes);
-    await page.getByLabel("Düzenlenecek PDF dosyaları").setInputFiles(source);
+    const [picker] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      frame.locator("#add-pdf-btn").click(),
+    ]);
+    await picker.setFiles(source);
     await frame.getByRole("checkbox", { name: "kaynak.pdf · 1" }).check();
     await frame.locator("#rotate-selected-btn").click();
     await expect(frame.getByText("Sayfa 1 · 90°")).toBeVisible();
@@ -117,10 +121,66 @@ const { PDFDocument } = require("pdf-lib");
     expect(exported.getPageCount()).toBe(2);
     expect(exported.getPage(0).getRotation().angle).toBe(90);
     expect(await readFile(source)).toEqual(Buffer.from(bytes));
+    const compact = join(profile, "compact.pdf");
+    await app.evaluate(({ dialog }, filePath) => {
+      dialog.showSaveDialog = async () => ({ filePath, canceled: false });
+    }, compact);
+    await frame.locator("#compress-btn").click();
+    await expect
+      .poll(() =>
+        readFile(compact)
+          .then((b) => b.length)
+          .catch(() => 0),
+      )
+      .toBeGreaterThan(0);
+    expect(
+      (await PDFDocument.load(await readFile(compact))).getPageCount(),
+    ).toBe(2);
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = async () => ({
+        filePaths: [file],
+        canceled: false,
+      });
+    }, source);
+    await frame.locator("#ocr-btn").click();
+    await expect(frame.getByLabel("Taranmış sayfaları da oku")).toBeChecked();
+    await frame.getByRole("button", { name: "Sayfa 2", exact: true }).click();
+    await expect(frame.getByLabel("Sayfa numarası")).toHaveValue("2");
+    await frame.getByRole("button", { name: "Sayfa 1", exact: true }).click();
+    await expect(frame.getByLabel("Sayfa numarası")).toHaveValue("1");
+    await frame.locator("#ai-solve-btn").click();
+    await expect(frame.locator(".live-layer")).toHaveClass(/cursor-aiRegion/);
+    await frame.locator("#jump-to-q3-btn").click();
+    await expect(frame.locator(".live-layer")).toHaveClass(/cursor-clip/);
+    await frame.locator("[data-tool=pen]").click();
+    await frame
+      .getByRole("button", { name: /Alıntı Kırp/i })
+      .first()
+      .click();
+    await expect(frame.locator(".live-layer")).toHaveClass(/cursor-clip/);
+    await frame.getByRole("button", { name: "Yeni PDF sekmesi" }).click();
+    await expect(
+      frame.locator('[aria-label="Yeni PDF sekmesi"] >> xpath=..'),
+    ).toContainText("kaynak.pdf");
+    const annotated = join(profile, "annotated.pdf");
+    await app.evaluate(({ dialog }, filePath) => {
+      dialog.showSaveDialog = async () => ({ filePath, canceled: false });
+    }, annotated);
+    await frame.getByRole("button", { name: /PDF dışa aktar/ }).click();
+    await expect
+      .poll(() =>
+        readFile(annotated)
+          .then((b) => b.length)
+          .catch(() => 0),
+      )
+      .toBeGreaterThan(0);
+    expect(await readFile(source)).toEqual(Buffer.from(bytes));
     await page.reload();
     await expect(
       frame.getByRole("checkbox", { name: "Canlı görev testi" }),
     ).toBeChecked();
+    await frame.getByRole("button", { name: /PDF ekle/ }).click();
+    await expect(frame.getByLabel("Çizim alanı")).toBeVisible();
     await page.locator(".screen-menu summary").click();
     await screens
       .getByRole("button", { name: "Özgün örnek PDF’yi aç", exact: true })
@@ -160,14 +220,16 @@ const { PDFDocument } = require("pdf-lib");
     await page.mouse.down();
     await page.mouse.move(box.x + 160, box.y + 125, { steps: 15 });
     await page.mouse.up();
-    await page.locator(".screen-menu summary").click();
-    await page
-      .getByRole("button", {
-        name: "Canlı PDF çalışma alanını aç",
-        exact: true,
-      })
-      .click();
-    await expect(page.locator(".status-left")).toContainText("1 çizim");
+    const tab = frame
+      .locator('[aria-label="Yeni PDF sekmesi"] >> xpath=..')
+      .locator("span")
+      .first();
+    await expect(tab).toContainText("1 çizim");
+    await frame.getByRole("button", { name: "Geri al", exact: true }).click();
+    await expect(tab).toContainText("0 çizim");
+    await frame.getByRole("button", { name: "Yinele", exact: true }).click();
+    await expect(tab).toContainText("1 çizim");
+    await expect(page.locator(".topbar,.toolbar,.statusbar")).toHaveCount(0);
     expect(external).toEqual([]);
     console.log(
       "PASS: ten screens, persisted live tasks, timer controls, PDF edits and immutable original.",

@@ -687,3 +687,25 @@ it("basit toplamayı işlem işaretleri ve kalem rengiyle sade yazı tipinde çi
   expect(svg).toContain('font-family="Segoe UI,Arial,sans-serif"');
   expect(svg).toContain(">2 + 2 + 2</text>");
 });
+
+import { progress } from "../src/studioActivity";
+describe("Çalışma puanları", () => {
+  it("molayı ve gece yarısından önceki dakikaları bugünkü çalışma süresine katmaz", () => {
+    const data = emptyLearning();
+    const now = +new Date(2026, 11, 13, 0, 5);
+    data.sessions = [
+      { at: now, taskId: "a", seconds: 600, kind: "study" },
+      { at: now, taskId: "b", seconds: 120, kind: "break" },
+    ];
+    const result = progress(data, [], [], 0, now);
+    expect(result.minutes).toBe(5);
+    expect(result.xp).toBe(10);
+  });
+  it("tamamlanan görev tekrar açıldığında puanı geri alır", () => {
+    const score = (done: number) =>
+      progress(emptyLearning(), [], [], done, Date.now());
+    expect(score(1).xp).toBe(5);
+    expect(score(0).xp).toBe(0);
+    expect(score(20).level).toBe(2);
+  });
+});

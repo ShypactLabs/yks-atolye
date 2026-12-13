@@ -92,25 +92,21 @@ const { syncFolder } = require("../electron/markdown.cjs");
     await expect(
       window.frameLocator(".stitch-workspace iframe").getByLabel("Çizim alanı"),
     ).toBeVisible();
-    await window.locator(".screen-menu summary").click();
-    await window
-      .getByRole("button", { name: "Canlı PDF çalışma alanını aç" })
-      .click();
-    await expect(window.getByLabel("Çizim alanı")).toBeVisible();
-    const search = window.getByLabel("PDF içinde ara");
+    const reader = window.frameLocator(".stitch-workspace iframe");
+    const search = reader.getByLabel("PDF içinde ara");
     await search.fill("Mitokondri");
     await search.press("Enter");
-    await expect(window.getByText("s. 1 · §1", { exact: true })).toBeVisible();
-    await window.getByLabel("Taranmış sayfaları da oku").check();
+    await expect(reader.getByText("s. 1 · §1", { exact: true })).toBeVisible();
+    await reader.getByLabel("Taranmış sayfaları da oku").check();
     await search.fill("fototropizma");
     await search.press("Enter");
     await expect(
-      window.getByText("s. 2 · §1 · OCR", { exact: true }),
+      reader.getByText("s. 2 · §1 · OCR", { exact: true }),
     ).toBeVisible({ timeout: 60000 });
-    await expect(window.getByLabel("Sayfa numarası")).toHaveValue("2");
+    await expect(reader.getByLabel("Sayfa numarası")).toHaveValue("2");
     await search.blur();
     await window.keyboard.press("Alt+ArrowLeft");
-    await expect(window.getByLabel("Sayfa numarası")).toHaveValue("1");
+    await expect(reader.getByLabel("Sayfa numarası")).toHaveValue("1");
 
     await app.evaluate(({ dialog }, filePath) => {
       dialog.showSaveDialog = async () => ({ filePath, canceled: false });
@@ -129,6 +125,7 @@ const { syncFolder } = require("../electron/markdown.cjs");
     await app.evaluate(({ dialog }, filePath) => {
       dialog.showSaveDialog = async () => ({ filePath, canceled: false });
     }, copied);
+    await window.locator(".screen-menu summary").click();
     await window
       .getByRole("button", { name: "PDF dışa aktar", exact: true })
       .click();
@@ -141,7 +138,8 @@ const { syncFolder } = require("../electron/markdown.cjs");
       .toBeGreaterThan(1000);
     expect(await readFile(fixture)).toEqual(original);
 
-    await window.getByRole("button", { name: "YKS", exact: true }).click();
+    await window.locator(".screen-menu summary").click();
+    await window.getByRole("button", { name: "Defter", exact: true }).click();
     const panel = window.getByRole("complementary", {
       name: "YKS çalışma merkezi",
     });
@@ -217,10 +215,10 @@ const { syncFolder } = require("../electron/markdown.cjs");
 
     if (process.argv.includes("--rag")) {
       await search.fill("enerji molekülü hangi yapıda elde edilir?");
-      await window
+      await reader
         .getByRole("button", { name: "Anlamla ara", exact: true })
         .click();
-      await expect(window.getByText("s. 1 · §1", { exact: true }))
+      await expect(reader.getByText("s. 1 · §1", { exact: true }))
         .toBeVisible({
           timeout: 90000,
         })
@@ -235,10 +233,10 @@ const { syncFolder } = require("../electron/markdown.cjs");
       await search.fill(
         "Hücre madde taşımak için mitokondrinin ürettiği hangi molekülü kullanır?",
       );
-      await window
+      await reader
         .getByRole("button", { name: "Belgeye sor", exact: true })
         .click();
-      const response = window.getByRole("region", { name: "Belge yanıtı" });
+      const response = reader.getByRole("region", { name: "Belge yanıtı" });
       await expect(response).toContainText(/ATP/, { timeout: 120000 });
       await expect(
         response.getByRole("button", { name: "s. 1 · §1" }).first(),

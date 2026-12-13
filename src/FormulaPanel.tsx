@@ -181,18 +181,17 @@ export default function FormulaPanel({
     }
   };
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <>
       <section
-        className="formula-panel studio-dialog"
+        className="studio-notebook studio-expression"
         role="dialog"
         aria-label="İfade atölyesi"
-        aria-modal="true"
+        aria-modal="false"
         onClick={(e) => e.stopPropagation()}
       >
         <header>
           <div>
-            <span className="eyebrow">DÜŞÜNCENİ SAYFAYA TAŞI</span>
-            <h2>İfade atölyesi</h2>
+            <strong>Formül ve metin</strong>
           </div>
           <button
             className="icon-button"
@@ -410,6 +409,6 @@ export default function FormulaPanel({
           </button>
         </footer>
       </section>
-    </div>
+    </>
   );
 }
